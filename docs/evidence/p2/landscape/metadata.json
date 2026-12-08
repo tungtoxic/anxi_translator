@@ -1,0 +1,98 @@
+{
+  "sessionId": "99351c6f-92e2-4669-8f9e-2fd3a4959c68",
+  "requestedAtElapsedNanos": 209934767640,
+  "afterFrameId": 141,
+  "previewCreatedElapsedNanos": 194933961114,
+  "overlayMarker": "ANXI_OVERLAY_739",
+  "overlayWindowAlpha": 0.6200000047683716,
+  "overlayScreenBounds": [
+    226,
+    356,
+    2040,
+    733
+  ],
+  "normalizedRoi": null,
+  "frames": [
+    {
+      "png": "frame-142.png",
+      "frameId": 142,
+      "elapsedRealtimeNanos": 210150461584,
+      "imageTimestampNanos": 210142449467,
+      "width": 2400,
+      "height": 1080,
+      "rotationDegrees": 270,
+      "geometryVersion": 5,
+      "pixelStride": 4,
+      "rowStride": 9600,
+      "fixtureTick": 5,
+      "densityDpi": 420,
+      "fixtureScreenBounds": [
+        0,
+        74,
+        2268,
+        1017
+      ],
+      "fixtureCaptureBounds": [
+        1.1052631578947398,
+        73.5,
+        2266.894736842105,
+        1017.6176470588234
+      ],
+      "roiCapturePixels": null
+    },
+    {
+      "png": "frame-143.png",
+      "frameId": 143,
+      "elapsedRealtimeNanos": 210760390731,
+      "imageTimestampNanos": 210576282708,
+      "width": 2400,
+      "height": 1080,
+      "rotationDegrees": 270,
+      "geometryVersion": 5,
+      "pixelStride": 4,
+      "rowStride": 9600,
+      "fixtureTick": 6,
+      "densityDpi": 420,
+      "fixtureScreenBounds": [
+        0,
+        74,
+        2268,
+        1017
+      ],
+      "fixtureCaptureBounds": [
+        1.1052631578947398,
+        73.5,
+        2266.894736842105,
+        1017.6176470588234
+      ],
+      "roiCapturePixels": null
+    },
+    {
+      "png": "frame-144.png",
+      "frameId": 144,
+      "elapsedRealtimeNanos": 211361327683,
+      "imageTimestampNanos": 210995463196,
+      "width": 2400,
+      "height": 1080,
+      "rotationDegrees": 270,
+      "geometryVersion": 5,
+      "pixelStride": 4,
+      "rowStride": 9600,
+      "fixtureTick": 7,
+      "densityDpi": 420,
+      "fixtureScreenBounds": [
+        0,
+        74,
+        2268,
+        1017
+      ],
+      "fixtureCaptureBounds": [
+        1.1052631578947398,
+        73.5,
+        2266.894736842105,
+        1017.6176470588234
+      ],
+      "roiCapturePixels": null
+    }
+  ]
+}

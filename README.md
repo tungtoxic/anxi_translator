@@ -32,3 +32,20 @@ APK debug ở `build/app/outputs/flutter-apk/app-debug.apk`. Xem kết quả đo
 7. Thử lại inline trên một app khác, ví dụ kéo danh sách ứng dụng của launcher dưới vùng inline. Trong **Logcat**, kiểm tra `InputDispatcher`, `WindowManager`, `AndroidRuntime` và `AnxiOverlay`. Có thể dùng `adb shell dumpsys window windows` để đối chiếu cửa sổ với tiền tố `Anxi P1` và `adb shell dumpsys activity services com.anxitranslator.vn.anxi_translator` để xác nhận dịch vụ dừng.
 
 Inline P1 là bản xem trước tĩnh. Ứng dụng kiểm thử có thể cuộn và zoom bên dưới trong khi lớp phủ giữ nguyên vị trí. Các thao tác của P1 và fixture dùng bản debug.
+
+## Kiểm thử Clean Screen Capture P2
+
+1. Mở Pixel 8 ở cửa sổ riêng. Trong Android Studio, dùng cấu hình **Flutter Debug** chạy Anxi lên thiết bị đó. Build fixture bằng task `:p1_fixture:assembleDebug` rồi cài APK từ `build/p1_fixture/outputs/apk/debug/p1_fixture-debug.apk`. Cài Anxi trước fixture để Android nhận quyền chữ ký mà fixture dùng để gửi tọa độ kiểm thử.
+2. Cấp quyền lớp phủ trong Settings nếu cần. Trên màn chẩn đoán, bấm **Start Overlay**. Ở phần P2, bấm **Cho phép thông báo Capture** nếu muốn thử nút dừng trên thông báo.
+3. Bấm **Start Capture**. Trong hộp thoại Android, chọn **Share one app → Next → Anxi P1 Fixture**. Khi fixture hiện lên, mở **AX → Inline giả lập**. Marker **ANXI_OVERLAY_739** xuất hiện trên lớp phủ phía trên chữ **ORIGINAL ENGLISH SOURCE**.
+4. Chạm **BẮT ĐẦU** để đối chiếu bộ đếm `START` của fixture. Giữ lớp inline đang hiển thị và chọn **AX → Lưu mẫu P2**. Anxi lấy ba frame mới có tick khác nhau từ `ImageReader` rồi lưu PNG và metadata vào vùng dữ liệu riêng của bản debug. Lặp lại sau khi chọn ROI để xuất thêm `roi.png`.
+5. Muốn đọc bằng chứng trên máy phát triển, dùng `adb shell run-as com.anxitranslator.vn.anxi_translator ls files/p2-evidence` để tìm thư mục phiên. Đọc metadata bằng `adb shell run-as com.anxitranslator.vn.anxi_translator cat files/p2-evidence/<thư-mục>/metadata.json`. Để chép PNG, chạy trong **Command Prompt** hoặc **PowerShell 7.4 trở lên** để giữ nguyên dữ liệu nhị phân.
+
+   ```powershell
+   adb exec-out run-as com.anxitranslator.vn.anxi_translator cat files/p2-evidence/<thư-mục>/<frame>.png > frame-from-imagereader.png
+   ```
+
+6. Đối chiếu PNG với màn hình fixture. PNG phải còn chữ tiếng Anh và tick, còn marker chỉ hiện trên màn hình thiết bị trong lúc lấy mẫu. Xoay Pixel 8 để kiểm tra frame mới, revision và việc bỏ ROI cũ. Nhấn Home rồi quay lại fixture để xem overlay ẩn và xuất hiện lại theo nội dung đang chia sẻ.
+7. Các ca dừng dùng **Stop Capture** trong Flutter, **Dừng** trong AX, **Dừng chụp** trên thông báo hoặc nút dừng chia sẻ của Android. Sau mỗi ca, đối chiếu `adb shell dumpsys media_projection`, `adb shell dumpsys activity services com.anxitranslator.vn.anxi_translator` và `adb shell dumpsys display`. Lần Start kế tiếp phải mở hộp thoại xin quyền mới.
+
+P2 chỉ lưu ảnh khi bạn chọn **Lưu mẫu P2** trên fixture đã nhận diện. Để thử nội dung được bảo vệ, bật **Secure ON** ngay trong fixture và kiểm tra rằng Anxi dừng hiển thị overlay và không xuất thêm ảnh. Kết quả và bằng chứng của từng ca nằm trong [POC_RESULTS.md](docs/POC_RESULTS.md#kết-quả-p2--clean-screen-capture).

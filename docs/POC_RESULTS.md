@@ -75,3 +75,63 @@ Trong lượt kiểm thử ban đầu, lần Start đầu trả lỗi do Service
 Quy trình và chỉ số mong đợi nằm trong [hướng dẫn Android Studio](../README.md#kiểm-thử-lớp-phủ-p1-trong-android-studio). Android hoặc ứng dụng nền có thể hạn chế overlay và từ chối touch bị che.
 
 Phiên Pixel 8 nhúng trong Android Studio từng báo `Surface: shown=false` với cùng APK dù service và cửa sổ đã được tạo. Cửa sổ riêng hiển thị overlay trong lượt kiểm thử trên. Nguyên nhân khác biệt giữa hai phiên vẫn chưa được xác định.
+
+# Kết quả P2 — Clean Screen Capture
+
+**Gate P2 PASS trên Pixel 8 chạy cửa sổ riêng.** Kiểm thử ngày 08–09/12/2026 trên Android 17, SDK 37.2, x86_64 và page size 16384 byte. ADB xác nhận Anxi UID `10231` và fixture UID `10232`.
+
+## Bằng chứng
+
+- Android ghi nhận `RECORD_CONTENT_TASK` với target `com.anxitranslator.vn.overlayfixture`. Khi inline hiện trên ảnh thiết bị [trước](evidence/p2/portrait/device-before.png) và [sau](evidence/p2/portrait/device-after.png), `WindowManager` báo `Surface: shown=true` và alpha `0.62`.
+- Ba PNG portrait [190](evidence/p2/portrait/frame-190.png), [191](evidence/p2/portrait/frame-191.png), [192](evidence/p2/portrait/frame-192.png) lấy trực tiếp từ `ImageReader`. Cả ba có dòng **ORIGINAL ENGLISH SOURCE** và tick nguồn **150 → 151 → 152**. Marker **ANXI_OVERLAY_739**, ô tím, chữ **BẮT ĐẦU** và menu AX chỉ hiện trên thiết bị. [Metadata portrait](evidence/p2/portrait/metadata.json)
+- Metadata ghi yêu cầu sau frame 189. ID, timestamp ảnh và timestamp monotonic của cả ba frame đều tăng. Bộ xuất giữ cùng token của cửa sổ inline suốt lúc lấy mẫu và bỏ lượt lưu nếu token, geometry hoặc target thay đổi. Trong phiên này, chạm qua chữ BẮT ĐẦU làm START tăng **0 → 1**.
+- Sau khi xoay, VirtualDisplay trong phiên thứ hai giữ ID Android `2` và đổi từ `1080×2400` sang `2400×1080`, rotation `270°`, geometry revision `5` lúc xuất. [Ảnh thiết bị landscape](evidence/p2/landscape/device-visible.png), [frame 142](evidence/p2/landscape/frame-142.png), [frame 143](evidence/p2/landscape/frame-143.png), [frame 144](evidence/p2/landscape/frame-144.png) và [metadata](evidence/p2/landscape/metadata.json).
+- Ca ROI portrait xác định vùng frame `[156, 869, 1080, 1992]` từ các marker fixture và viewport đo trên màn hình. [PNG crop ROI](evidence/p2/roi/roi.png) và [metadata ROI](evidence/p2/roi/metadata.json).
+
+## Build và công cụ kiểm chứng
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `dart format lib` và `dart format test/capture_bridge_test.dart` | PASS |
+| `flutter analyze` | PASS, `No issues found!` |
+| `flutter test` | PASS, 6 ca Flutter, gồm 3 ca cầu nối P2 |
+| `.\android\gradlew.bat -p android :app:testDebugUnitTest` | PASS, 4 ca Kotlin về stride, hiệu chuẩn, ROI và marker. JUnit 4.13.2 (EPL 1.0) chỉ dùng trong test. |
+| `flutter build apk --debug` | PASS, APK tại `build/app/outputs/flutter-apk/app-debug.apk` |
+| `.\android\gradlew.bat -p android :p1_fixture:assembleDebug` | PASS, APK tại `build/p1_fixture/outputs/apk/debug/p1_fixture-debug.apk` |
+| `adb install -r` trên hai APK, Anxi trước fixture | PASS, Android chấp nhận quyền chữ ký của fixture. SHA-256 APK Anxi cài trên Pixel 8 khớp APK build cục bộ. |
+| `adb shell dumpsys media_projection`, `activity services`, `window windows` và `display` | Đối chiếu target, service, alpha, VirtualDisplay và cleanup trên emulator. |
+| `adb exec-out run-as com.anxitranslator.vn.anxi_translator cat files/p2-evidence/<thư-mục>/<file>` | Lấy PNG và metadata do app xuất. `adb exec-out screencap -p` chỉ dùng làm ảnh đối chiếu màn hình thật. |
+
+## Ma trận P2 trên Pixel 8
+
+| Ca thử | Trạng thái | Kết quả |
+| --- | --- | --- |
+| P2-01 · Hủy consent | PASS | Người dùng bấm Cancel. Flutter báo **Consent · Đã hủy** và `dumpsys` không có projection hay service. |
+| P2-02 · Đồng ý và chọn một app | PASS | Chọn **Share one app → Anxi P1 Fixture**. Android báo `RECORD_CONTENT_TASK` cho đúng UID fixture. |
+| P2-03 · Foreground service và thông báo | PASS | Service capture chạy với type `0x20`. Sau khi cấp quyền thông báo, thấy **Dừng chụp** và nút dừng hoạt động. Capture cũng đã hoạt động ở phiên trước khi cấp quyền thông báo. |
+| P2-04 · Frame và stride | PASS | PNG thật và metadata hợp lệ ở cả hai hướng. Pixel stride 4, row stride 4320 và 9600 byte. Nhánh padding được kiểm tra thêm trong unit test. |
+| P2-05 · Frame sạch và mới khi marker hiện | PASS | Ba PNG portrait giữ chữ nguồn, loại marker, chữ dịch mẫu và menu AX. Cửa sổ inline còn hiển thị ở hai đầu lượt xuất. |
+| P2-06 · Frame liên tiếp khi fixture đổi nội dung | PASS | Frame 190–192 ghi tick 150–152 và timestamp tăng. |
+| P2-07 · Tách ứng dụng khác | PASS | Đưa Pixel Launcher lên foreground. Phiên projection vẫn chỉ nhắm task fixture và overlay bị dọn khỏi Launcher. |
+| P2-08 · Portrait mapping | PASS | Safe viewport màn hình `[0, 132, 1080, 2337]` được hiệu chuẩn thành viewport frame xấp xỉ `[0, 132, 1080, 2338]` theo bốn marker. |
+| P2-09 · Landscape resize và mapping | PASS | Cùng VirtualDisplay ID 2 đổi kích thước. Frame 142–144 giữ đúng chữ nguồn, geometry và marker góc. |
+| P2-10 · Crop và bỏ ROI cũ | PASS | PNG crop còn chữ nguồn trong ROI pixel đã ghi. Sau khi xoay, vùng trước đó bị bỏ và cần chọn lại. |
+| P2-11 · Visibility và stale overlay | PASS | Flutter báo **Nội dung đã ẩn** khi fixture ở nền. Launcher không có window Anxi. Quay lại fixture, bubble xuất hiện theo geometry mới. |
+| P2-12 · Stop từ Flutter, AX và thông báo | PASS | Kiểm tra cả ba đường trong phiên riêng. Sau mỗi lần dừng, projection là `null`, service và overlay đã dọn, số VirtualDisplay của Anxi bằng 0. |
+| P2-13a · Android thu hồi projection | PASS | Người dùng dùng chip đỏ **Stop sharing**. Flutter báo `CAPTURE_REVOKED` và `dumpsys` xác nhận đã dọn projection, service và VirtualDisplay. Android ghi cảnh báo dừng lại một projection đã dừng. |
+| P2-13b · Thu hồi quyền overlay | PASS | Capture và overlay đều đang ở foreground service trước khi tắt quyền. Sau khi người dùng tắt, ADB báo `SYSTEM_ALERT_WINDOW: deny`, projection `null` và VirtualDisplay 0. Flutter báo `OVERLAY_PERMISSION_DENIED`. |
+| P2-14 · Khóa màn hình | PASS | Dùng nút Power khi VirtualDisplay 7 đang chạy. ADB báo `mWakefulness=Asleep`, projection `null` và không còn service hay display ảo. Khi bật máy và mở Anxi, capture vẫn dừng. Android trả `CAPTURE_REVOKED`. |
+| P2-15 · Consent mới sau khi dừng | PASS | Sau Stop và khi mở app lại sau khi emulator khởi động, Android yêu cầu hộp thoại mới. Quan sát các phiên độc lập với VirtualDisplay ID 2–7 trên cùng lượt boot. |
+| P2-16 · Mười vòng Start/Stop | PASS | Đủ 10 phiên có consent thật trong cùng lượt boot, VirtualDisplay ID 2–11. Sau mỗi lần dừng, ADB xác nhận không còn projection, CaptureService, display ảo hoặc window P1. Bốn vòng cuối chạy liên tiếp và kết thúc với `resources=0`. |
+| P2-17 · Nội dung được bảo vệ | PASS | Bật **Secure ON** trong fixture, Android báo `SECURE` trên window. Anxi gỡ overlay và không xuất thêm file. Sau đó đã trả fixture về **Secure OFF**. |
+| P2-18 · Hồi quy P0/P1 | PASS | Widget test P0/P1 qua. Bản P2 chạy overlay P1 trước consent, giữ thao tác bubble/selector/inline và START xuyên overlay trên fixture trong lúc chụp. |
+
+Kiểm tra bổ sung vòng đời **PASS**. `adb shell am start -W -f 0x10008000 -n com.anxitranslator.vn.anxi_translator/.MainActivity` tạo Activity mới với cùng PID 2229 và giữ nguyên VirtualDisplay 13. Sau `adb shell cmd activity stop-app com.anxitranslator.vn.anxi_translator`, PID cũ biến mất, projection là `null` và VirtualDisplay Anxi bằng 0. Mở app lại báo **Capture · Đã dừng** và **Consent · Chưa yêu cầu**. [Cách Android kiểm thử thao tác dừng từ Task Manager](https://developer.android.com/develop/background-work/services/fgs/handle-user-stopping)
+
+## Hạn chế và cách chạy lại
+
+- Chưa có thiết bị Android 14 QPR2+ hoặc máy Android 17 arm64 trong phiên kiểm tra. Cả hai **UNVERIFIED**.
+- PoC hiệu chuẩn overlay qua fixture ký cùng khóa debug và dữ liệu marker đã biết. Thiết bị hoặc app khác cần kiểm chứng độc lập. Split-screen, freeform, PiP và external display nằm ngoài phạm vi hiệu chuẩn này.
+- Sau khi cấp lại quyền overlay, lỗi quyền của lần dừng trước có thể còn hiện trên mục P1 tới lúc **Start Overlay**. Trạng thái quyền bên trên đã cập nhật đúng và Android vẫn cho phép chạy phiên mới.
+- Bộ chọn Android được giữ nguyên. Nếu chọn toàn màn hình, kết quả đó chỉ dùng để chẩn đoán và chưa được thử trong lượt này. P2 chỉ lưu PNG khi bấm **Lưu mẫu P2** và chỉ với fixture nhận diện được.
+- Cách tái hiện từ Android Studio nằm trong [README](../README.md#kiểm-thử-clean-screen-capture-p2). [Yêu cầu MediaProjection của Android](https://developer.android.com/media/grow/media-projection)
