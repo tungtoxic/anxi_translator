@@ -29,7 +29,7 @@ Các bước lặp lại trên Android Studio nằm trong [README](../README.md)
 
 # Kết quả P1 — Overlay Proof of Concept
 
-**Gate P1 PARTIAL.** Start đã chạy trên Pixel 8. Kiểm chứng touch-through cross-app chưa hoàn tất. P0 đã được người dùng xác nhận ở commit `ec968cd`.
+**Gate P1 PASS trên Pixel 8 chạy cửa sổ riêng.** Tất cả ca trong ma trận P1 đã được kiểm chứng trên cấu hình này. P0 đã được người dùng xác nhận ở commit `ec968cd`.
 
 ## Cấu hình P1
 
@@ -42,33 +42,36 @@ Các bước lặp lại trên Android Studio nằm trong [README](../README.md)
 
 | Lệnh | Kết quả |
 | --- | --- |
-| `dart format lib test` | PASS |
-| `flutter analyze` | PASS, không có cảnh báo |
-| `flutter test` | PASS, 3 widget test. Bao gồm trạng thái native giả lập, quyền bị từ chối, cập nhật quyền/ROI, alpha và các lệnh Start/Stop. |
+| `dart format --output=none --set-exit-if-changed lib test` | PASS, kiểm tra lại 6 file Dart. |
+| `flutter analyze --no-pub` | PASS khi kiểm tra lại, analyzer báo `No issues found!`. |
+| `flutter test --no-pub` | PASS khi chạy lại cả 3 widget test. Bao gồm trạng thái native giả lập, quyền bị từ chối, cập nhật quyền/ROI, alpha và các lệnh Start/Stop. |
 | `flutter build apk --debug` | PASS, `build/app/outputs/flutter-apk/app-debug.apk` |
 | `gradlew.bat -p android :p1_fixture:assembleDebug` | PASS, `build/p1_fixture/outputs/apk/debug/p1_fixture-debug.apk` |
 
 ## Ma trận Pixel 8
 
-Hai APK đã cài trên Pixel 8 Android 17 (API 37.2), x86_64, page size 16 KB. ADB ghi nhận UID `10232` cho Anxi và `10231` cho fixture. Màn hình P1 đọc được ngưỡng hệ thống `0.80`. Khi overlay dừng, alpha inline và alpha kết hợp đều hiển thị `0.00`. Với ngưỡng đó, giá trị inline theo cấu hình sẽ là `0.62`. Cần đối chiếu với cửa sổ đang chạy.
+Ngày 08/12/2026, kiểm thử hai APK trên Pixel 8 chạy cửa sổ riêng, Android 17 (system image 37.2), x86_64, page size 16 KB. Trong phiên này, ADB ghi nhận Anxi dùng UID `10231` và fixture dùng UID `10232`. Flutter hiển thị alpha inline `0.62`, alpha kết hợp `0.62` và ngưỡng hệ thống `0.80`. `dumpsys window` xác nhận cửa sổ inline có `alpha=0.62` và `Surface: shown=true`.
 
-Lần Start đầu trả lỗi do Service tạo window context từ context chưa gắn display. Sau khi gắn context với display mặc định và cài lại APK, `dumpsys` xác nhận foreground service `types=0x40000000` và một cửa sổ `Anxi P1 Bubble`. Người dùng đã dừng Computer Use trước khi hoàn tất chuỗi thao tác. Log buffer crash rỗng tại lần kiểm tra cuối.
+Trong lượt kiểm thử ban đầu, lần Start đầu trả lỗi do Service tạo window context từ context chưa gắn display. Sau khi gắn context với display mặc định và cài lại APK, `dumpsys` xác nhận foreground service `types=0x40000000` và một cửa sổ `Anxi P1 Bubble`. Lượt kiểm thử ngày 08/12 tiếp tục từ bản sửa này.
 
 | Ca thử | Trạng thái | Bằng chứng hoặc thao tác cần kiểm chứng |
 | --- | --- | --- |
-| P1-01 · Chạm BẮT ĐẦU trên nút START | UNVERIFIED | Chạm ở điểm có inline và kiểm tra bộ đếm START của fixture. |
-| P1-02 · Swipe và cuộn theo hai trục | UNVERIFIED | Swipe bắt đầu trong lớp phủ và đọc Swipe, X, Y. |
-| P1-03 · Long press và pinch | UNVERIFIED | Kiểm tra Long và Pinch tăng, Zoom thay đổi trong fixture. |
-| P1-04 · Kéo và mở menu bubble | UNVERIFIED | Android ghi nhận một cửa sổ bubble. Cần thử kéo và mở menu. |
-| P1-05 · Selector Confirm và Cancel | UNVERIFIED | Kiểm tra ROI và thao tác lại ngay trên fixture ở cả hai nhánh. |
-| P1-06 · Kéo, resize, cuộn, thu gọn và đóng panel | UNVERIFIED | Kiểm tra panel nhận touch bên trong và fixture nhận touch bên ngoài. |
+| P1-01 · Chạm BẮT ĐẦU trên nút START | PASS | Fixture nhận chạm tại chữ BẮT ĐẦU và bộ đếm START tăng 0 → 1 trong khi inline vẫn hiện. |
+| P1-02 · Swipe và cuộn theo hai trục | PASS | Cả hai swipe bắt đầu trong inline. Swipe dọc cho Y 0 → −642. Swipe ngang cho X 0 → −829. Swipe 0 → 2. |
+| P1-03a · Long press | PASS | Người dùng giữ chuột trong nền inline, tránh nút START. Bộ đếm Long tăng 0 → 4 khi lớp inline vẫn hiển thị. |
+| P1-03b · Pinch zoom | PASS | Khi inline vẫn hiển thị, người dùng thực hiện pinch trên emulator. Pinch 0 → 3 và Zoom 1.00× → 3.44×. |
+| P1-04 · Kéo và mở menu bubble | PASS | Kéo AX từ bên phải sang bên trái trên fixture. Menu mở ở vị trí mới và điều khiển được selector và floating window. |
+| P1-05 · Selector Confirm và Cancel | PASS | Confirm tạo ROI `0.14, 0.32 → 0.85, 0.68`. Cancel giữ ROI đó. Selector biến mất ở cả hai nhánh và START lần lượt tăng 1 → 2 → 3. |
+| P1-06 · Kéo, resize, cuộn, thu gọn và đóng panel | PASS | Kéo và resize thay đổi vị trí và kích thước. Cuộn trong panel đến đoạn mẫu 10, trong khi Swipe của fixture giữ ở 2. Thu gọn, mở lại và đóng thành công. Chạm ngoài panel tăng START 3 → 4. |
 | P1-07a · Start service và tạo bubble | PASS | `dumpsys` báo `isForeground=true`, `startForegroundCount=1` và đúng một cửa sổ bubble sau khi cài bản sửa. |
-| P1-07b · Start/Stop lặp và cleanup service | UNVERIFIED | Đối chiếu số window khi chạy lặp, bao gồm cả khi hệ thống dừng service. |
-| P1-08 · Home, mở app khác, quay lại Flutter | UNVERIFIED | Quan sát bubble và trạng thái bridge sau khi chuyển app. |
+| P1-07b · Start/Stop lặp và cleanup service | PASS | Hai lượt Stop trong Flutter dọn hết cửa sổ và service. Hai lần nhấn Start liên tiếp chỉ tạo một bubble và một service. `cmd activity stop-app` cũng dọn hết. Mở lại Anxi thấy overlay đã dừng. |
+| P1-08 · Home, mở app khác, quay lại Flutter | PASS | Bubble và inline vẫn hiện khi nhấn Home và mở fixture. Khi trở lại Flutter, cùng service vẫn chạy và ROI hiển thị đúng. |
 | P1-09a · Quyền chưa cấp | PASS | Start báo Android chưa cấp quyền. Overlay vẫn ở trạng thái đã dừng. Nút cài đặt mở danh sách Display over other apps, trong đó Anxi hiện Not allowed. |
 | P1-09b · Cấp quyền và quay lại Flutter | PASS | Người dùng bật quyền trong Settings. Flutter hiện Quyền lớp phủ đã cấp và ADB đọc `SYSTEM_ALERT_WINDOW: allow`. |
-| P1-09c · Thu hồi quyền khi overlay đang chạy | UNVERIFIED | Kiểm tra cửa sổ, service và trạng thái Flutter sau khi thu hồi. |
-| P1-10 · Touch-through ngoài fixture | UNVERIFIED | Thử app tương thích thứ hai. |
-| P1-11 · Logcat | UNVERIFIED | Kiểm tra InputDispatcher, WindowManager, AndroidRuntime và AnxiOverlay trong ca chạy lớp phủ. |
+| P1-09c · Thu hồi quyền khi overlay đang chạy | PASS | Trước khi thu hồi, bubble và inline còn tồn tại và service ở foreground. Người dùng tắt quyền trong Settings. ADB xác nhận `SYSTEM_ALERT_WINDOW: deny`, không còn cửa sổ hoặc service. Flutter hiển thị **Chưa cấp quyền lớp phủ**, **Overlay · Đã dừng** và alpha `0.00`. |
+| P1-10 · Touch-through ngoài fixture | PASS | Vuốt từ bên trong lớp inline trên Pixel Launcher mở màn hình All apps của launcher. |
+| P1-11 · Logcat | PASS | Trong các ca đã chạy, không thấy untrusted touch hoặc app crash. Lệnh dừng Anxi bằng hệ thống sinh cảnh báo đóng input channel và `DeadObjectException` của WindowManager khi tiến trình đã thoát. Không còn service hoặc cửa sổ sau ca này. |
 
 Quy trình và chỉ số mong đợi nằm trong [hướng dẫn Android Studio](../README.md#kiểm-thử-lớp-phủ-p1-trong-android-studio). Android hoặc ứng dụng nền có thể hạn chế overlay và từ chối touch bị che.
+
+Phiên Pixel 8 nhúng trong Android Studio từng báo `Surface: shown=false` với cùng APK dù service và cửa sổ đã được tạo. Cửa sổ riêng hiển thị overlay trong lượt kiểm thử trên. Nguyên nhân khác biệt giữa hai phiên vẫn chưa được xác định.
