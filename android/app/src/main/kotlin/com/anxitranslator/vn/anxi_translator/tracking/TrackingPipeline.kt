@@ -1,0 +1,336 @@
+package com.anxitranslator.vn.anxi_translator.tracking
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
+import com.anxitranslator.vn.anxi_translator.capture.Bounds
+import com.anxitranslator.vn.anxi_translator.capture.CapturePhase
+import com.anxitranslator.vn.anxi_translator.capture.CaptureSession
+import com.anxitranslator.vn.anxi_translator.capture.CoordinateMapper
+import com.anxitranslator.vn.anxi_translator.capture.RgbaPlane
+import com.anxitranslator.vn.anxi_translator.overlay.OverlaySession
+import java.io.BufferedWriter
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.roundToInt
+
+internal data class TrackingResult(
+    val session: String,
+    val generation: Long,
+    val revision: Long,
+    val frameId: Long,
+    val imageNanos: Long,
+    val acquireNanos: Long,
+    val processingNanos: Long,
+    val prepareNanos: Long,
+    val mailboxNanos: Long,
+    val fixtureDrawIndex: Int?,
+    val geometry: TrackingGeometry,
+    val blocks: List<TrackedBlock>,
+    val acquired: Long,
+    val offered: Long,
+    val replaced: Long,
+)
+
+internal class FixtureSeed(val screen: Bounds, val body: Bounds, val anchors: List<TrackAnchor>) {
+    companion object {
+        const val ACTION = "com.anxitranslator.vn.overlayfixture.TRACKING_SEED"
+        const val PACKAGE = "com.anxitranslator.vn.overlayfixture"
+
+        private val translations = listOf(
+            "Bản đồ và ngọn đèn",
+            "Mara thấy ngọn đèn trên cầu. Nó vẫn cháy khi sương tràn lên từ bờ sông.",
+            "Cô bỏ lá thư vào túi rồi men theo con đường cũ dẫn về phía bến tàu.",
+            "Trong căn nhà cuối phố, một người lạ đang đợi bên khung cửa sổ.",
+            "Lúc bình minh, gió đổi chiều và những cánh buồm đỏ trôi ra biển.",
+        )
+
+        fun read(intent: Intent): FixtureSeed? {
+            val screen = intent.getIntArrayExtra("screen")?.asBounds() ?: return null
+            val body = intent.getIntArrayExtra("body")?.asBounds() ?: return null
+            val positions = intent.getIntArrayExtra("blocks") ?: return null
+            if (screen.overlap(body) != body || positions.size != translations.size * 4) return null
+            val anchors = translations.mapIndexed { index, text ->
+                val bounds = positions.copyOfRange(index * 4, index * 4 + 4).asBounds() ?: return null
+                if (screen.overlap(bounds) != bounds) return null
+                TrackAnchor(if (index == 0) "title" else "paragraph-$index", text, bounds, index == 0)
+            }
+            return FixtureSeed(screen, body, anchors)
+        }
+
+        private fun IntArray.asBounds(): Bounds? = if (size == 4 && this[0] < this[2] && this[1] < this[3])
+            Bounds(this[0].toDouble(), this[1].toDouble(), this[2].toDouble(), this[3].toDouble()) else null
+    }
+}
+
+// Accessed on the projection thread. The processor owns only copies, never an ImageReader buffer.
+internal class TrackingPipeline(context: Context, private val session: String) {
+    private val directory = File(context.filesDir, "p3-evidence/$session")
+    private val thread = HandlerThread("AnxiTracking").apply { start() }
+    private val worker = Handler(thread.looper)
+    private val main = Handler(Looper.getMainLooper())
+    private val mailbox = AtomicReference<Input?>()
+    private val latest = AtomicReference<TrackingResult?>()
+    private var captured = 0L
+    private var offered = 0L
+    private var replaced = 0L
+    private var nextOffer = 0L
+    private var tracker: VerticalTracker? = null
+    private var lastKey: Pair<Long, Long>? = null
+    private var originalSaved = false
+    private var overlaySampleTaken = false
+    @Volatile private var drawnRevision = 0L
+    private var writer: BufferedWriter? = null
+    private var rows = 0
+    @Volatile private var closed = false
+
+    private data class Input(
+        val generation: Long, val revision: Long, val frameId: Long, val imageNanos: Long,
+        val acquireNanos: Long, val geometry: TrackingGeometry, val seed: FixtureSeed,
+        val frame: GrayFrame, val snapshot: Snapshot?, val prepared: Long, val prepareCost: Long,
+        val acquired: Long, val offered: Long, val replaced: Long, val fixtureDrawIndex: Int?,
+    )
+
+    private data class Snapshot(val name: String, val pixels: IntArray, val width: Int, val height: Int)
+
+    fun arrived() { captured++ }
+
+    fun offer(pixels: RgbaPlane, mapper: CoordinateMapper, seed: FixtureSeed, id: Long,
+              imageNanos: Long, acquireNanos: Long) {
+        val generation = TrackingSession.generation ?: return
+        if (closed || acquireNanos < nextOffer) return
+        val safe = mapper.fixture.safeScreen
+        if (safe != seed.screen) return
+        val period = 66_666_667L
+        nextOffer = if (acquireNanos - nextOffer >= period) acquireNanos + period else nextOffer + period
+        val step = GrayFrame.STEP
+        val width = pixels.width / step
+        val height = pixels.height / step
+        val before = SystemClock.elapsedRealtimeNanos()
+        val gray = pixels.copyLuma(step)
+        val copied = SystemClock.elapsedRealtimeNanos()
+        val name = when {
+            !originalSaved -> {
+                originalSaved = true
+                "original.png"
+            }
+            !overlaySampleTaken && drawnRevision == mapper.revision -> {
+                overlaySampleTaken = true
+                "overlay-active-input.png"
+            }
+            else -> null
+        }
+        val snapshot = name?.let { Snapshot(it, pixels.copyPixels(), pixels.width, pixels.height) }
+        if (mailbox.get() != null) replaced++
+        val frame = Input(generation, mapper.revision, id, imageNanos, acquireNanos,
+            TrackingGeometry(mapper.safeCapture, safe, seed.body), seed, GrayFrame(width, height, gray),
+            snapshot, SystemClock.elapsedRealtimeNanos(), copied - before, captured, ++offered, replaced,
+            FixtureTrace.readDrawIndex(pixels, mapper.safeCapture))
+        mailbox.set(frame)
+        worker.removeCallbacks(process)
+        worker.post(process)
+    }
+
+    private val process = Runnable {
+        val input = mailbox.getAndSet(null) ?: return@Runnable
+        if (closed || input.generation != TrackingSession.generation) return@Runnable
+        val before = SystemClock.elapsedRealtimeNanos()
+        val key = input.generation to input.revision
+        if (lastKey != key) {
+            tracker = VerticalTracker(input.geometry, input.seed.anchors)
+            lastKey = key
+        }
+        val blocks = checkNotNull(tracker).update(input.frame, input.acquireNanos)
+        val finished = SystemClock.elapsedRealtimeNanos()
+        val result = TrackingResult(session, input.generation, input.revision, input.frameId,
+            input.imageNanos, input.acquireNanos, finished - before, input.prepareCost, before - input.prepared,
+            input.fixtureDrawIndex, input.geometry, blocks,
+            input.acquired, input.offered, input.replaced)
+        latest.set(result)
+        main.removeCallbacks(render)
+        main.post(render)
+        input.snapshot?.let(::saveOriginal)
+    }
+
+    private val render = Runnable {
+        if (!closed) latest.getAndSet(null)?.let { result ->
+            TrackingSession.deliver(result) { shown, update, draw ->
+                if (shown.isNotEmpty()) drawnRevision = result.revision
+                worker.post { record(result, shown, update, draw) }
+            }
+        }
+    }
+
+    fun invalidate() {
+        mailbox.set(null)
+        latest.set(null)
+        worker.post { lastKey = null }
+    }
+
+    fun close() {
+        closed = true
+        mailbox.set(null)
+        latest.set(null)
+        main.removeCallbacks(render)
+        worker.removeCallbacks(process)
+        worker.post {
+            try { writer?.close() } catch (error: IOException) { reportIo(error) }
+            thread.quitSafely()
+        }
+    }
+
+    private fun record(result: TrackingResult, shown: Set<String>, update: Long, draw: Long) {
+        if (rows >= 9_000) return
+        try {
+            val output = writer ?: openWriter().also { writer = it }
+            for (block in result.blocks) {
+                val bounds = block.screen
+                output.appendLine(listOf(result.session, result.generation, result.revision, result.frameId, result.imageNanos,
+                    result.acquireNanos, result.processingNanos, result.prepareNanos, result.mailboxNanos,
+                    result.fixtureDrawIndex, update, draw, result.acquired, result.offered,
+                    result.replaced, block.anchor.id, block.state.name, block.confidence, block.anchor.id in shown,
+                    bounds?.left, bounds?.top, bounds?.right, bounds?.bottom).joinToString(",") { it?.toString() ?: "" })
+            }
+            if (++rows % 10 == 0) output.flush()
+        } catch (error: IOException) { reportIo(error) }
+    }
+
+    private fun openWriter(): BufferedWriter {
+        directory.mkdirs()
+        return File(directory, "predictions.csv").bufferedWriter().apply {
+            appendLine("session,generation,revision,frame,image_ns,acquire_ns,processing_ns,prepare_ns,mailbox_ns,fixture_draw_index,update_ns,draw_ns,acquired,offered,replaced,id,state,confidence,shown,left,top,right,bottom")
+        }
+    }
+
+    private fun saveOriginal(snapshot: Snapshot) {
+        val image = Bitmap.createBitmap(snapshot.pixels, snapshot.width, snapshot.height, Bitmap.Config.ARGB_8888)
+        try {
+            directory.mkdirs()
+            File(directory, snapshot.name).outputStream().use {
+                if (!image.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("PNG encoding failed")
+            }
+        } catch (error: IOException) { reportIo(error) } finally { image.recycle() }
+    }
+
+    private fun reportIo(error: IOException) {
+        Log.w("AnxiTracking", "P3 evidence export failed", error)
+        main.post { TrackingSession.evidenceError(session) }
+    }
+}
+
+// A fixture-only timing cross-check. The matcher never receives this identifier.
+private object FixtureTrace {
+    fun readDrawIndex(plane: RgbaPlane, capture: Bounds): Int? {
+        val y = (capture.top + .986 * capture.height).roundToInt().coerceIn(0, plane.height - 1)
+        fun bit(index: Int): Int? {
+            val x = (capture.left + (.025 + .016 * index) * capture.width)
+                .roundToInt().coerceIn(0, plane.width - 1)
+            return when (plane.argb(x, y) and 0xFFFFFF) {
+                0x252525 -> 0
+                0xD0D0D0 -> 1
+                else -> null
+            }
+        }
+        if (bit(0) != 0 || bit(1) != 1) return null
+        var value = 0
+        for (i in 0 until 16) value = value or ((bit(i + 2) ?: return null) shl i)
+        return value
+    }
+}
+
+internal object TrackingSession {
+    private val main = Handler(Looper.getMainLooper())
+    @Volatile var generation: Long? = null
+        private set
+    private var nextGeneration = 0L
+    private val observers = linkedSetOf<() -> Unit>()
+    private var result: TrackingResult? = null
+    private var state = "IDLE"
+    private var error: String? = null
+    private var lastReport = 0L
+    private var rateStarted = 0L
+    private var count = 0
+    private var fps = 0.0
+    private val expire = Runnable {
+        result = null
+        OverlaySession.owner?.showTracking(null, null)
+        if (generation != null) state = "WAITING_FOR_CLEAN_FIXTURE"
+        publish()
+    }
+
+    fun observe(observer: () -> Unit) { observers.add(observer) }
+    fun removeObserver(observer: () -> Unit) { observers.remove(observer) }
+
+    fun start() {
+        if (generation != null) return
+        generation = ++nextGeneration
+        error = null
+        count = 0
+        fps = 0.0
+        rateStarted = 0L
+        state = "WAITING_FOR_CLEAN_FIXTURE"
+        publish()
+    }
+
+    fun stop() {
+        if (generation == null) return
+        generation = null
+        main.removeCallbacks(expire)
+        expire.run()
+        state = "IDLE"
+        publish()
+    }
+
+    fun deliver(value: TrackingResult, recorded: (Set<String>, Long, Long) -> Unit) {
+        val capture = CaptureSession.status
+        if (generation != value.generation || capture.phase != CapturePhase.ACTIVE ||
+            capture.session != value.session || capture.frame.revision != value.revision ||
+            !capture.frame.fixtureReady || capture.frame.contentVisible != true) return
+        val now = SystemClock.elapsedRealtimeNanos()
+        if (now - value.acquireNanos > 220_000_000L) return
+        if (rateStarted == 0L) rateStarted = now
+        count++
+        if (now - rateStarted >= 1_000_000_000L) {
+            fps = count * 1_000_000_000.0 / (now - rateStarted)
+            count = 0
+            rateStarted = now
+        }
+        result = value
+        state = "ACTIVE"
+        val rendered = OverlaySession.owner?.showTracking(value) { shown, draw -> recorded(shown, now, draw) }
+        if (rendered != true) recorded(emptySet(), now, 0L)
+        main.removeCallbacks(expire)
+        main.postDelayed(expire, 350)
+        if (now - lastReport >= 500_000_000L) {
+            lastReport = now
+            publish()
+        }
+    }
+
+    fun evidenceError(session: String) {
+        if (CaptureSession.status.session != session) return
+        error = "TRACKING_EVIDENCE_WRITE_FAILED"
+        publish()
+    }
+
+    fun message() = mapOf(
+        "state" to state,
+        "algorithm" to "Vertical luminance patch matching · 2× downsample",
+        "fps" to fps,
+        "active" to result?.blocks.orEmpty().count { it.state == TrackState.TRACKING },
+        "reacquiring" to result?.blocks.orEmpty().count { it.state == TrackState.REACQUIRING },
+        "lost" to result?.blocks.orEmpty().count { it.state == TrackState.LOST },
+        "revision" to (result?.revision ?: 0L),
+        "processingMs" to (result?.processingNanos ?: 0L) / 1_000_000.0,
+        "benchmark" to if (result != null) "RECORDING_FIXTURE" else "IDLE",
+        "error" to error,
+    )
+
+    private fun publish() { observers.toList().forEach { it() } }
+}

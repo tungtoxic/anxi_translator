@@ -16,6 +16,7 @@ import android.view.WindowManager
 import com.anxitranslator.vn.anxi_translator.capture.Bounds
 import com.anxitranslator.vn.anxi_translator.capture.CaptureSession
 import com.anxitranslator.vn.anxi_translator.capture.EvidenceOverlay
+import com.anxitranslator.vn.anxi_translator.tracking.TrackingResult
 
 internal class OverlayController(
     service: Context,
@@ -65,6 +66,35 @@ internal class OverlayController(
         }
         onChange(this)
     }
+
+    fun showTracking(result: TrackingResult?, drawn: ((Set<String>, Long) -> Unit)?): Boolean {
+        val current = inline?.view as? TrackingOverlayView
+        if (result == null) {
+            if (current != null) {
+                removeDisplay()
+                onChange(this)
+            }
+            return false
+        }
+        if (captureVisible != true || captureRevision != result.revision || selectorVisible) return false
+        val area = safeArea()
+        val bounds = Bounds(area.left.toDouble(), area.top.toDouble(), area.right.toDouble(), area.bottom.toDouble())
+        val view = current ?: TrackingOverlayView(context, bounds).also {
+            removeDisplay()
+            mode = Display.NONE
+            inline = add(it, "Tracking", area.left, area.top, area.width(), area.height(),
+                passThrough = true, alpha = inlineOpacity())
+            if (bubbleVisible) showBubble()
+            onChange(this)
+        }
+        val region = roi?.let {
+            bounds.project(Bounds(it.left.toDouble(), it.top.toDouble(), it.right.toDouble(), it.bottom.toDouble()))
+        }
+        view.submit(result, region, drawn)
+        return true
+    }
+
+    private fun inlineOpacity() = minOf(0.62f, OverlaySession.state.maxAlpha * 0.95f)
 
     fun toggleInline() = setDisplay(if (mode == Display.INLINE) Display.NONE else Display.INLINE)
 
@@ -160,8 +190,7 @@ internal class OverlayController(
         val region = roi ?: RectF(0.1f, 0.30f, 0.9f, 0.70f)
         val width = (area.width() * region.width()).toInt().coerceAtLeast(1)
         val height = (area.height() * region.height()).toInt().coerceAtLeast(1)
-        val opacityLimit = OverlaySession.state.maxAlpha
-        val alpha = minOf(0.62f, opacityLimit * 0.95f)
+        val alpha = inlineOpacity()
         // Only this window is pass-through. Adding a second pass-through window
         // would require budgeting 1 - product(1 - alpha) across the overlap.
         val window = add(InlinePreviewView(context, captureVisible == true), "Inline",

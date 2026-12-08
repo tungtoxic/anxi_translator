@@ -23,6 +23,22 @@ class FrameGeometryTest {
     }
 
     @Test
+    fun readsDownsampledLumaWithoutMutatingStridedSource() {
+        val buffer = ByteBuffer.allocateDirect(98)
+        buffer.position(2)
+        for (y in 0..3) for (x in 0..3) {
+            val offset = 2 + y * 26 + x * 4
+            val gray = (40 + y * 10 + x * 3).toByte()
+            buffer.put(offset, gray)
+            buffer.put(offset + 1, gray)
+            buffer.put(offset + 2, gray)
+        }
+        val image = RgbaPlane(buffer, 4, 4, 4, 26)
+        assertEquals(listOf<Byte>(40, 46, 60, 66), image.copyLuma(2).toList())
+        assertEquals(2, buffer.position())
+    }
+
+    @Test
     fun mapsAnInsetViewportWithoutAssumingEqualDisplayAndCaptureBounds() {
         val fixture = FixtureGeometry(Bounds(20.0, 60.0, 820.0, 1540.0), 0, 320)
         val anchors = listOf(58.0 to 155.8, 362.0 to 155.8, 58.0 to 659.0, 362.0 to 659.0)

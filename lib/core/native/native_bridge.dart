@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 
 import 'capture_state.dart';
 import 'overlay_state.dart';
+import 'tracking_state.dart';
 
 class AndroidVersion {
   const AndroidVersion({required this.release, required this.sdkInt});
@@ -26,6 +27,7 @@ class NativeActivityState {
     required this.sequence,
     this.overlay,
     this.capture,
+    this.tracking,
   });
 
   factory NativeActivityState.fromMessage(Object? message) {
@@ -35,6 +37,7 @@ class NativeActivityState {
     }) {
       final overlay = message['overlay'];
       final capture = message['capture'];
+      final tracking = message['tracking'];
       return NativeActivityState(
         activityResumed: resumed,
         sequence: sequence,
@@ -44,6 +47,9 @@ class NativeActivityState {
         capture: capture == null
             ? null
             : NativeCaptureState.fromMessage(capture),
+        tracking: tracking == null
+            ? null
+            : NativeTrackingState.fromMessage(tracking),
       );
     }
     throw const FormatException('Invalid native activity state');
@@ -53,6 +59,7 @@ class NativeActivityState {
   final int sequence;
   final NativeOverlayState? overlay;
   final NativeCaptureState? capture;
+  final NativeTrackingState? tracking;
 }
 
 class NativeBridge {
@@ -86,6 +93,10 @@ class NativeBridge {
   }
 
   Future<void> overlayCommand(OverlayCommand command) {
+    return _commands.invokeMethod<void>(command.name);
+  }
+
+  Future<void> trackingCommand(TrackingCommand command) {
     return _commands.invokeMethod<void>(command.name);
   }
 

@@ -18,6 +18,9 @@ import android.util.Log
 import android.view.Display
 import android.view.WindowManager
 import com.anxitranslator.vn.anxi_translator.overlay.OverlaySession
+import com.anxitranslator.vn.anxi_translator.tracking.FixtureSeed
+import com.anxitranslator.vn.anxi_translator.tracking.TrackingPipeline
+import com.anxitranslator.vn.anxi_translator.tracking.TrackingSession
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class CaptureEngine(
@@ -48,9 +51,15 @@ internal class CaptureEngine(
     private var sampleFrames = 0
     private var burst: EvidenceBurst? = null
     private var failureReported = false
+    private var tracking: TrackingPipeline? = null
+    private var seed: FixtureSeed? = null
 
     private val fixtureReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == FixtureSeed.ACTION) {
+                if (seed == null) seed = FixtureSeed.read(intent)
+                return
+            }
             val rect = intent.getIntArrayExtra("screen")
             val valid = intent.getBooleanExtra("valid", false)
             val current = if (valid && rect?.size == 4) FixtureGeometry(
@@ -73,7 +82,10 @@ internal class CaptureEngine(
             status = status.copy(contentVisible = isVisible, fixtureReady = false, mappedRoi = null)
             probe = null
             lastProbeAt = 0
-            if (!isVisible) failEvidence("CAPTURE_UNSUPPORTED")
+            if (!isVisible) {
+                tracking?.invalidate()
+                failEvidence("CAPTURE_UNSUPPORTED")
+            }
             publish(force = true)
         }
 
@@ -100,7 +112,9 @@ internal class CaptureEngine(
                 projection = sessionProjection
                 sessionProjection.registerCallback(callback, worker)
                 callbackRegistered = true
-                context.registerReceiver(fixtureReceiver, IntentFilter(FixtureProbe.GEOMETRY_ACTION),
+                context.registerReceiver(fixtureReceiver, IntentFilter(FixtureProbe.GEOMETRY_ACTION).apply {
+                    addAction(FixtureSeed.ACTION)
+                },
                     FixtureProbe.GEOMETRY_PERMISSION, worker, Context.RECEIVER_EXPORTED)
                 fixtureRegistered = true
 
@@ -151,6 +165,8 @@ internal class CaptureEngine(
         if (!closing.compareAndSet(false, true)) return
         worker.post {
             burst = null
+            tracking?.close()
+            tracking = null
             if (fixtureRegistered) context.unregisterReceiver(fixtureReceiver)
             reader?.setOnImageAvailableListener(null, null)
             display?.release()
@@ -180,6 +196,7 @@ internal class CaptureEngine(
                 val plane = image.planes.firstOrNull() ?: return
                 val pixels = RgbaPlane(plane.buffer, image.width, image.height, plane.pixelStride, plane.rowStride)
                 sampleFrames++
+                tracking?.arrived()
                 if (windowStartedAt == 0L) windowStartedAt = now
                 val interval = now - windowStartedAt
                 status = status.copy(id = status.id + 1, timestamp = SystemClock.elapsedRealtimeNanos(),
@@ -203,6 +220,15 @@ internal class CaptureEngine(
                     publish(force = before != status.fixtureReady)
                     if (burst != null) collectEvidence(pixels, image.timestamp)
                 }
+                val frameProbe = probe
+                val anchors = seed
+                if (TrackingSession.generation != null && status.contentVisible == true &&
+                    frameProbe != null && !frameProbe.overlayPresent && anchors != null &&
+                    anchors.screen == frameProbe.mapper.fixture.safeScreen &&
+                    FixtureProbe.hasFixtureMarkers(pixels, frameProbe.mapper)) {
+                    val pipeline = tracking ?: TrackingPipeline(context, session).also { tracking = it }
+                    pipeline.offer(pixels, frameProbe.mapper, anchors, status.id, image.timestamp, status.timestamp)
+                }
             }
             val pending = burst
             if (pending != null && pending.complete) {
@@ -218,6 +244,8 @@ internal class CaptureEngine(
     }
 
     private fun invalidateGeometry() {
+        if (seed?.screen != fixture?.safeScreen) seed = null
+        tracking?.invalidate()
         probe = null
         lastProbeAt = 0
         status = status.copy(revision = status.revision + 1, fixtureReady = false, mappedRoi = null)

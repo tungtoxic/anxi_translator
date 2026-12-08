@@ -49,3 +49,20 @@ Inline P1 là bản xem trước tĩnh. Ứng dụng kiểm thử có thể cu�
 7. Các ca dừng dùng **Stop Capture** trong Flutter, **Dừng** trong AX, **Dừng chụp** trên thông báo hoặc nút dừng chia sẻ của Android. Sau mỗi ca, đối chiếu `adb shell dumpsys media_projection`, `adb shell dumpsys activity services com.anxitranslator.vn.anxi_translator` và `adb shell dumpsys display`. Lần Start kế tiếp phải mở hộp thoại xin quyền mới.
 
 P2 chỉ lưu ảnh khi bạn chọn **Lưu mẫu P2** trên fixture đã nhận diện. Để thử nội dung được bảo vệ, bật **Secure ON** ngay trong fixture và kiểm tra rằng Anxi dừng hiển thị overlay và không xuất thêm ảnh. Kết quả và bằng chứng của từng ca nằm trong [POC_RESULTS.md](docs/POC_RESULTS.md#kết-quả-p2--clean-screen-capture).
+
+## Kiểm thử Visual Tracking P3
+
+1. Trong Android Studio, chạy Anxi bằng cấu hình **Flutter Debug** trên Pixel 8 ở cửa sổ riêng. Build và cài lại fixture bằng task `:p1_fixture:assembleDebug` như ở P2. Cài Anxi trước fixture để Android nhận quyền chữ ký.
+2. Từ launcher của emulator, mở **Anxi P3 Novel** một lần để nó xuất hiện trong danh sách app gần đây. Quay lại Anxi, bấm **Start Overlay** rồi **Start Tracking PoC**. Trong hộp thoại Android, chọn **Share one app → Next → Anxi P3 Novel**.
+3. Đợi thấy các đoạn tiếng Việt và tiêu đề dịch. Bấm **Benchmark P3** ở cuối trang và để fixture ở foreground khoảng 12 giây. Bài đo gồm đứng yên 2 giây, cuộn lên 90 px/s trong 3 giây, cuộn lên 320 px/s trong 1,25 giây, cuộn ngược 200 px/s trong 3,35 giây rồi đứng yên 2 giây.
+4. Kéo bằng chuột từ giữa một đoạn đang có bản dịch để thử touch-through. Quan sát bộ đếm **Cuộn tay** của fixture. Quay lại Anxi và chọn **Stop Tracking PoC** để tắt tracker. Chọn **Stop Capture** hoặc **Stop Overlay** để kết thúc phiên chia sẻ.
+5. Trong Terminal của Android Studio, đọc CSV fixture và Anxi bằng bản `adb` trong **platform-tools** của Android SDK. Dùng PowerShell 7.4+ hoặc Command Prompt để chép PNG. Chạy Python 3 để tổng hợp benchmark.
+
+   ```powershell
+   adb shell run-as com.anxitranslator.vn.anxi_translator ls files/p3-evidence
+   adb exec-out run-as com.anxitranslator.vn.overlayfixture cat files/p3-ground-truth.csv > ground-truth.csv
+   adb exec-out run-as com.anxitranslator.vn.anxi_translator cat files/p3-evidence/<session>/predictions.csv > predictions.csv
+   python tools/p3_benchmark.py ground-truth.csv predictions.csv
+   ```
+
+PoC dùng vị trí neo và bản dịch mẫu của fixture. Mỗi phiên mới lấy bộ neo khi trang truyện còn ở vị trí ban đầu. Mở lại **Anxi P3 Novel** từ trạng thái mới nếu đã cuộn trước khi chọn chia sẻ. Xem phạm vi và kết quả từng ca trong [POC_RESULTS.md](docs/POC_RESULTS.md#kết-quả-p3--visual-tracking).

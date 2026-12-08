@@ -8,6 +8,7 @@ import '../../core/native/native_bridge.dart';
 import '../../core/native/overlay_state.dart';
 import 'capture_diagnostics.dart';
 import 'overlay_diagnostics.dart';
+import 'tracking_diagnostics.dart';
 
 class DiagnosticsScreen extends StatefulWidget {
   const DiagnosticsScreen({super.key});
@@ -171,6 +172,21 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                   commandError: _commandError,
                   onCommand: (command) =>
                       _runCommand(() => _bridge.overlayCommand(command)),
+                ),
+              ],
+              if (activity.tracking case final tracking?) ...[
+                const SizedBox(height: 24),
+                TrackingDiagnostics(
+                  tracking: tracking,
+                  enabled:
+                      !_commandPending &&
+                      (activity.capture?.phase == CapturePhase.idle ||
+                          activity.capture?.phase == CapturePhase.active),
+                  commandError: _captureError,
+                  onCommand: (command) => _runCommand(
+                    () => _bridge.trackingCommand(command),
+                    capture: true,
+                  ),
                 ),
               ],
               if (activity.capture case final NativeCaptureState capture) ...[

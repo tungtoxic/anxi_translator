@@ -1,0 +1,34 @@
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection: 
+Projection:
+    packageName: com.anxitranslator.vn.anxi_translator
+    uid: 10231
+    userHandle: UserHandle{0}
+    type: TYPE_SCREEN_CAPTURE
+    started: 2393610
+    privileged: false
+    granted SAW: false
+    granted SAO: false
+    mIsRecordingOverlay: false
+    displayId of the mirror display: 15
+    displayId of the display to mirror: 0
+    taskId to mirror: 19
+    mSession: ContentRecordingSession { taskId = 19, recordingOwnerUid = 10231, virtualDisplayId = 15, contentToRecord = RECORD_CONTENT_TASK, displayToRecord = -1, tokenToRecord = RemoteToken{5d4bc9d Task{ae24d26 #19 type=standard A=10232:com.anxitranslator.vn.overlayfixture.novel}}, lowestExcludedLayer = null, waitingForConsent = false, targetUid = 10232 }
+
+>   Window #7 Window{c2f258 u0 Anxi P1 Tracking}:
+      mDisplayId=0 mSession=Session{ef3faf4 28544:u0a10231} mClient=android.os.BinderProxy@f700b3b
+      mOwnerUid=10231 showForAllUsers=false package=com.anxitranslator.vn.anxi_translator appop=SYSTEM_ALERT_WINDOW
+>     mAttrs={(0,132)(1080x2205) gr=TOP LEFT CENTER sim={adjust=pan} ty=APPLICATION_OVERLAY fmt=TRANSLUCENT alpha=0.62
+        fl=NOT_FOCUSABLE NOT_TOUCHABLE NOT_TOUCH_MODAL LAYOUT_IN_SCREEN HARDWARE_ACCELERATED
+        pfl=FIT_INSETS_CONTROLLED
+>     WindowStateAnimator{4bd022d Anxi P1 Tracking}:
+>       mSurface=Surface(name=VRI-Anxi P1 Tracking#2329)/@0x76423e9
+        Surface: shown=true      mDrawState=HAS_DRAWN       mLastHidden=false
+        mEnterAnimationPending=false
+>       mShownAlpha=0.62 mAlpha=0.62 mLastAlpha=0.62
+      isOnScreen=true
+      isVisible=true
+           TOTAL PSS:   222941            TOTAL RSS:   348580      TOTAL SWAP (KB):        0
+28544 u0_a231      20   0  22G 359M 188M S 70.3   2.2   2:19.10 com.anxitranslator.vn.anxi_translator
+25477 u0_a232      10 -10  14G 149M  95M S 29.6   0.9   2:36.29 com.anxitranslator.vn.overlayfixture
+

@@ -9,5 +9,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".NovelActivity" android:exported="true"
+            android:label="Anxi P3 Novel" android:taskAffinity="com.anxitranslator.vn.overlayfixture.novel">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

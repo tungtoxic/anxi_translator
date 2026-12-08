@@ -6,7 +6,9 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.provider.Settings
+import com.anxitranslator.vn.anxi_translator.capture.CapturePhase
 import com.anxitranslator.vn.anxi_translator.capture.CaptureSession
+import com.anxitranslator.vn.anxi_translator.tracking.TrackingSession
 import com.anxitranslator.vn.anxi_translator.overlay.OverlayFailure
 import com.anxitranslator.vn.anxi_translator.overlay.OverlaySession
 import io.flutter.plugin.common.BinaryMessenger
@@ -44,6 +46,7 @@ internal class NativeBridge(
             lastOverlayState = OverlaySession.state
             OverlaySession.observe(overlayChanged)
             CaptureSession.observe(captureChanged)
+            TrackingSession.observe(captureChanged)
         }
         commands.setMethodCallHandler(::handleCommand)
         events.setStreamHandler(this)
@@ -80,6 +83,13 @@ internal class NativeBridge(
                     CaptureSession.request(activity)
                 }
                 "stopCapture" -> CaptureSession.requestStop()
+                "startTracking" -> {
+                    if (!activityResumed || CaptureSession.status.phase !in setOf(CapturePhase.IDLE, CapturePhase.ACTIVE))
+                        throw OverlayFailure("INVALID_CAPTURE_STATE")
+                    if (CaptureSession.status.phase == CapturePhase.IDLE) CaptureSession.request(activity)
+                    TrackingSession.start()
+                }
+                "stopTracking" -> TrackingSession.stop()
                 "requestCaptureNotifications" -> activity.requestPermissions(
                     arrayOf(Manifest.permission.POST_NOTIFICATIONS), CaptureSession.NOTIFICATION_REQUEST
                 )
@@ -111,6 +121,7 @@ internal class NativeBridge(
         if (debug) {
             OverlaySession.removeObserver(overlayChanged)
             CaptureSession.removeObserver(captureChanged)
+            TrackingSession.removeObserver(captureChanged)
         }
         eventSink = null
         events.setStreamHandler(null)
@@ -128,6 +139,7 @@ internal class NativeBridge(
         if (debug) {
             put("overlay", OverlaySession.state.toMessage())
             put("capture", CaptureSession.status.message())
+            put("tracking", TrackingSession.message())
         }
     }
 
@@ -144,7 +156,7 @@ internal class NativeBridge(
         val debugCommands = setOf(
             "openOverlayPermissionSettings", "startOverlay", "stopOverlay",
             "beginRegionSelection", "toggleInlineOverlay", "toggleFloatingWindow",
-            "startCapture", "stopCapture", "requestCaptureNotifications",
+            "startCapture", "stopCapture", "requestCaptureNotifications", "startTracking", "stopTracking",
         )
     }
 }

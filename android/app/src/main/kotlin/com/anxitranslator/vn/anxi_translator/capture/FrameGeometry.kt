@@ -85,6 +85,28 @@ internal class RgbaPlane(
         return (255 shl 24) or (r shl 16) or (g shl 8) or b
     }
 
+    fun copyLuma(step: Int): ByteArray {
+        val columns = width / step
+        val rows = height / step
+        val output = ByteArray(columns * rows)
+        val row = ByteArray((width - 1) * pixelStride + 3)
+        val input = bytes.duplicate()
+        for (y in 0 until rows) {
+            input.position(offset + y * step * rowStride)
+            input.get(row)
+            var rgbIndex = 0
+            var outputIndex = y * columns
+            repeat(columns) {
+                val r = row[rgbIndex].toInt() and 255
+                val g = row[rgbIndex + 1].toInt() and 255
+                val b = row[rgbIndex + 2].toInt() and 255
+                output[outputIndex++] = ((r * 77 + g * 150 + b * 29) shr 8).toByte()
+                rgbIndex += step * pixelStride
+            }
+        }
+        return output
+    }
+
     fun copyPixels(): IntArray {
         val pixels = IntArray(width * height)
         for (y in 0 until height) for (x in 0 until width) pixels[y * width + x] = argb(x, y)
@@ -123,13 +145,26 @@ internal object FixtureProbe {
         }
         val centers = hits.map { it.center() ?: return null }
         val mapper = CoordinateMapper.calibrate(revision, fixture, centers, plane.width, plane.height) ?: return null
-        val safe = mapper.safeCapture
-        val x = (safe.left + safe.width * .50).roundToInt().coerceIn(0, plane.width - 1)
-        val y = (safe.top + safe.height * .25).roundToInt().coerceIn(0, plane.height - 1)
-        val rgb = plane.argb(x, y) and 0xFFFFFF
+        return FrameProbe(mapper, tick(plane, mapper) ?: return null, markerSamples >= 3)
+    }
+
+    fun hasFixtureMarkers(plane: RgbaPlane, mapper: CoordinateMapper): Boolean =
+        tick(plane, mapper) != null &&
+            sampleAt(plane, mapper, .12, .17) == 0xE83429 &&
+            sampleAt(plane, mapper, .88, .85) == 0xFFC427
+
+    private fun tick(plane: RgbaPlane, mapper: CoordinateMapper): Int? {
+        val rgb = sampleAt(plane, mapper, .50, .25)
         val level = rgb and 255
         if (rgb != level * 0x010101 || level !in 32..200 || (level - 32) % 24 != 0) return null
-        return FrameProbe(mapper, (level - 32) / 24, markerSamples >= 3)
+        return (level - 32) / 24
+    }
+
+    private fun sampleAt(plane: RgbaPlane, mapper: CoordinateMapper, fx: Double, fy: Double): Int {
+        val safe = mapper.safeCapture
+        val x = (safe.left + safe.width * fx).roundToInt().coerceIn(0, plane.width - 1)
+        val y = (safe.top + safe.height * fy).roundToInt().coerceIn(0, plane.height - 1)
+        return plane.argb(x, y) and 0xFFFFFF
     }
 
     private class PointSamples {

@@ -10,6 +10,7 @@ import android.media.projection.MediaProjectionManager
 import android.provider.Settings
 import com.anxitranslator.vn.anxi_translator.overlay.OverlayFailure
 import com.anxitranslator.vn.anxi_translator.overlay.OverlaySession
+import com.anxitranslator.vn.anxi_translator.tracking.TrackingSession
 import java.util.UUID
 
 internal enum class CapturePhase { IDLE, CONSENT, STARTING, ACTIVE, STOPPING }
@@ -144,6 +145,7 @@ internal object CaptureSession {
 
     fun ending(error: String? = null) {
         if (status.phase == CapturePhase.STOPPING) return
+        TrackingSession.stop()
         update(status.copy(phase = CapturePhase.STOPPING, error = error))
         OverlaySession.captureGate(false, status.frame.revision)
     }
@@ -177,6 +179,7 @@ internal object CaptureSession {
     }
 
     private fun idle(consent: String, error: String?) {
+        TrackingSession.stop()
         update(status.copy(phase = CapturePhase.IDLE, consent = consent, session = null,
             frame = CaptureFrame(), error = error))
     }

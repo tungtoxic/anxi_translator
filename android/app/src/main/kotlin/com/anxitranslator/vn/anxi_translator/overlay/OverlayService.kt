@@ -17,6 +17,7 @@ import android.os.IBinder
 import android.util.Log
 import com.anxitranslator.vn.anxi_translator.MainActivity
 import com.anxitranslator.vn.anxi_translator.capture.CaptureSession
+import com.anxitranslator.vn.anxi_translator.tracking.TrackingResult
 
 internal class OverlayService : Service() {
     private var controller: OverlayController? = null
@@ -108,6 +109,14 @@ internal class OverlayService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
+
+    fun showTracking(result: TrackingResult?, drawn: ((Set<String>, Long) -> Unit)? = null): Boolean =
+        try {
+            controller?.showTracking(result, drawn) == true
+        } catch (error: RuntimeException) {
+            failWindowOperation(error)
+            false
+        }
 
     fun applyCaptureGate(visible: Boolean?, revision: Long) {
         try {
