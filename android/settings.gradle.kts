@@ -24,3 +24,4 @@ plugins {
 }
 
 include(":app")
+include(":p1_fixture")

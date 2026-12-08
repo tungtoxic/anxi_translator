@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/native/native_bridge.dart';
+import '../../core/native/overlay_state.dart';
+import 'overlay_diagnostics.dart';
 
 class DiagnosticsScreen extends StatefulWidget {
   const DiagnosticsScreen({super.key});
@@ -19,6 +22,8 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   int? _lastEventSequence;
   bool _loading = true;
   bool _failed = false;
+  bool _commandPending = false;
+  String? _commandError;
 
   @override
   void initState() {
@@ -60,9 +65,35 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   void _applyEvent(NativeActivityState activity) {
     if (!mounted || activity.sequence < _activity!.sequence) return;
     setState(() {
+      if (_activity?.overlay?.permissionGranted !=
+          activity.overlay?.permissionGranted) {
+        _commandError = null;
+      }
       _activity = activity;
       _lastEventSequence = activity.sequence;
     });
+  }
+
+  Future<void> _runOverlayCommand(OverlayCommand command) async {
+    setState(() {
+      _commandPending = true;
+      _commandError = null;
+    });
+    String? error;
+    try {
+      await _bridge.overlayCommand(command);
+    } on PlatformException catch (failure) {
+      error = failure.code;
+    } on MissingPluginException {
+      error = 'BRIDGE_NOT_AVAILABLE';
+    } finally {
+      if (mounted) {
+        setState(() {
+          _commandPending = false;
+          _commandError = error;
+        });
+      }
+    }
   }
 
   void _showFailure() {
@@ -118,6 +149,15 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                     ? 'Đang chờ sự kiện Android'
                     : 'Sự kiện Android #$_lastEventSequence',
               ),
+              if (activity.overlay case final NativeOverlayState overlay) ...[
+                const SizedBox(height: 24),
+                OverlayDiagnostics(
+                  overlay: overlay,
+                  busy: _commandPending,
+                  commandError: _commandError,
+                  onCommand: _runOverlayCommand,
+                ),
+              ],
             ],
           ],
         ),

@@ -92,4 +92,117 @@ void main() {
     expect(find.text('Activity đang hoạt động'), findsOneWidget);
     expect(find.text('Thử lại'), findsNothing);
   });
+
+  testWidgets(
+    'Shows native overlay status and sends only user-selected commands',
+    (tester) async {
+      final messenger = tester.binding.defaultBinaryMessenger;
+      Map<String, Object?> snapshot({
+        required int sequence,
+        required bool granted,
+        String phase = 'IDLE',
+        double alpha = 0,
+        Map<String, double>? roi,
+      }) => {
+        'activityResumed': true,
+        'sequence': sequence,
+        'overlay': {
+          'permissionGranted': granted,
+          'phase': phase,
+          'bubbleVisible': phase == 'ACTIVE',
+          'selectorVisible': false,
+          'floatingVisible': false,
+          'inlineAlpha': alpha,
+          'combinedAlpha': alpha,
+          'maxAlpha': 0.8,
+          'roi': roi,
+          'error': null,
+        },
+      };
+      final commands = <String>[];
+      var granted = false;
+      messenger.setMockMethodCallHandler(_commands, (call) async {
+        commands.add(call.method);
+        return switch (call.method) {
+          'getCapabilities' => {'release': '17', 'sdkInt': 37},
+          'getState' => snapshot(sequence: 1, granted: false),
+          'startOverlay' when !granted => throw PlatformException(
+            code: 'OVERLAY_PERMISSION_DENIED',
+          ),
+          'startOverlay' ||
+          'stopOverlay' ||
+          'openOverlayPermissionSettings' => null,
+          _ => throw MissingPluginException(call.method),
+        };
+      });
+      messenger.setMockMethodCallHandler(_events, (_) async => null);
+
+      Future<void> sendEvent(String type, Map<String, Object?> state) async {
+        await messenger.handlePlatformMessage(
+          _events.name,
+          _events.codec.encodeSuccessEnvelope({
+            'type': type,
+            'sequence': state['sequence'],
+            'payload': state,
+          }),
+          null,
+        );
+        await tester.pump();
+      }
+
+      await tester.pumpWidget(const ScreenTranslatorApp());
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa cấp quyền lớp phủ'), findsOneWidget);
+      await tester.tap(find.text('Start Overlay'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Android chưa cho phép hiển thị lớp phủ.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Mở cài đặt quyền'));
+      await tester.pumpAndSettle();
+
+      granted = true;
+      await sendEvent(
+        'permissionsChanged',
+        snapshot(sequence: 2, granted: true),
+      );
+      expect(find.text('Quyền lớp phủ đã cấp'), findsOneWidget);
+      expect(
+        find.text('Android chưa cho phép hiển thị lớp phủ.'),
+        findsNothing,
+      );
+      await tester.tap(find.text('Start Overlay'));
+      await tester.pumpAndSettle();
+      await sendEvent(
+        'roiChanged',
+        snapshot(
+          sequence: 3,
+          granted: true,
+          phase: 'ACTIVE',
+          alpha: 0.62,
+          roi: {'left': 0.1, 'top': 0.2, 'right': 0.8, 'bottom': 0.7},
+        ),
+      );
+      expect(find.text('Bong bóng đang hiện'), findsOneWidget);
+      expect(
+        find.text('Alpha inline 0.62 · kết hợp 0.62 · ngưỡng 0.80'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Vùng chọn (0–1) 0.10, 0.20 → 0.80, 0.70'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Stop Overlay'));
+      await tester.pumpAndSettle();
+      expect(commands, [
+        'getCapabilities',
+        'getState',
+        'startOverlay',
+        'openOverlayPermissionSettings',
+        'startOverlay',
+        'stopOverlay',
+      ]);
+    },
+  );
 }

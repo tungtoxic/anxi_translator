@@ -9,7 +9,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        nativeBridge = NativeBridge(flutterEngine.dartExecutor.binaryMessenger)
+        nativeBridge = NativeBridge(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun onResume() {

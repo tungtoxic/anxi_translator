@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 
+import 'overlay_state.dart';
+
 class AndroidVersion {
   const AndroidVersion({required this.release, required this.sdkInt});
 
@@ -21,6 +23,7 @@ class NativeActivityState {
   const NativeActivityState({
     required this.activityResumed,
     required this.sequence,
+    this.overlay,
   });
 
   factory NativeActivityState.fromMessage(Object? message) {
@@ -28,13 +31,21 @@ class NativeActivityState {
       'activityResumed': final bool resumed,
       'sequence': final int sequence,
     }) {
-      return NativeActivityState(activityResumed: resumed, sequence: sequence);
+      final overlay = message['overlay'];
+      return NativeActivityState(
+        activityResumed: resumed,
+        sequence: sequence,
+        overlay: overlay == null
+            ? null
+            : NativeOverlayState.fromMessage(overlay),
+      );
     }
     throw const FormatException('Invalid native activity state');
   }
 
   final bool activityResumed;
   final int sequence;
+  final NativeOverlayState? overlay;
 }
 
 class NativeBridge {
@@ -57,10 +68,17 @@ class NativeBridge {
 
   Stream<NativeActivityState> stateChanges() {
     return _events.receiveBroadcastStream().map((event) {
-      if (event case {'type': 'stateChanged', 'payload': final Object? state}) {
+      if (event case {
+        'type': 'stateChanged' || 'permissionsChanged' || 'roiChanged',
+        'payload': final Object? state,
+      }) {
         return NativeActivityState.fromMessage(state);
       }
       throw const FormatException('Invalid native state event');
     });
+  }
+
+  Future<void> overlayCommand(OverlayCommand command) {
+    return _commands.invokeMethod<void>(command.name);
   }
 }
