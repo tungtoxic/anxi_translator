@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import 'capture_state.dart';
 import 'overlay_state.dart';
 
 class AndroidVersion {
@@ -24,6 +25,7 @@ class NativeActivityState {
     required this.activityResumed,
     required this.sequence,
     this.overlay,
+    this.capture,
   });
 
   factory NativeActivityState.fromMessage(Object? message) {
@@ -32,12 +34,16 @@ class NativeActivityState {
       'sequence': final int sequence,
     }) {
       final overlay = message['overlay'];
+      final capture = message['capture'];
       return NativeActivityState(
         activityResumed: resumed,
         sequence: sequence,
         overlay: overlay == null
             ? null
             : NativeOverlayState.fromMessage(overlay),
+        capture: capture == null
+            ? null
+            : NativeCaptureState.fromMessage(capture),
       );
     }
     throw const FormatException('Invalid native activity state');
@@ -46,6 +52,7 @@ class NativeActivityState {
   final bool activityResumed;
   final int sequence;
   final NativeOverlayState? overlay;
+  final NativeCaptureState? capture;
 }
 
 class NativeBridge {
@@ -79,6 +86,10 @@ class NativeBridge {
   }
 
   Future<void> overlayCommand(OverlayCommand command) {
+    return _commands.invokeMethod<void>(command.name);
+  }
+
+  Future<void> captureCommand(CaptureCommand command) {
     return _commands.invokeMethod<void>(command.name);
   }
 }

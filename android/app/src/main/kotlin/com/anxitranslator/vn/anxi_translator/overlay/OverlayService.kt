@@ -16,6 +16,7 @@ import android.graphics.drawable.Icon
 import android.os.IBinder
 import android.util.Log
 import com.anxitranslator.vn.anxi_translator.MainActivity
+import com.anxitranslator.vn.anxi_translator.capture.CaptureSession
 
 internal class OverlayService : Service() {
     private var controller: OverlayController? = null
@@ -103,8 +104,17 @@ internal class OverlayService : Service() {
         OverlaySession.update(OverlaySession.state.copy(phase = "STOPPING", error = error ?: OverlaySession.state.error))
         controller?.close()
         controller = null
+        CaptureSession.overlayStopped(this, error)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    fun applyCaptureGate(visible: Boolean?, revision: Long) {
+        try {
+            controller?.applyCaptureGate(visible, revision)
+        } catch (error: RuntimeException) {
+            failWindowOperation(error)
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -122,6 +132,7 @@ internal class OverlayService : Service() {
         controller?.close()
         controller = null
         if (OverlaySession.owner === this) {
+            CaptureSession.overlayStopped(this, null)
             OverlaySession.owner = null
             val state = OverlaySession.state
             OverlaySession.update(OverlayState(

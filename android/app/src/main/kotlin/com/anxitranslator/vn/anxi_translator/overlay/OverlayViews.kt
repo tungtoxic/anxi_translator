@@ -14,6 +14,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.anxitranslator.vn.anxi_translator.capture.FixtureProbe
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -27,6 +28,7 @@ internal class BubbleView(
     onInline: () -> Unit,
     onFloating: () -> Unit,
     onStop: () -> Unit,
+    onEvidence: (() -> Unit)? = null,
 ) : LinearLayout(context) {
     val grip: TextView = TextView(context).apply {
         text = if (expanded) "Anxi · Thu menu" else "AX"
@@ -46,6 +48,7 @@ internal class BubbleView(
             addAction("Chọn vùng", onSelect)
             addAction("Inline giả lập", onInline)
             addAction("Cửa sổ nổi", onFloating)
+            if (onEvidence != null) addAction("Lưu mẫu P2", onEvidence)
             addAction("Dừng", onStop)
         } else {
             addView(grip, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -61,13 +64,14 @@ internal class BubbleView(
     }
 }
 
-internal class InlinePreviewView(context: Context) : View(context) {
+internal class InlinePreviewView(context: Context, private val evidenceMode: Boolean = false) : View(context) {
     private val backgroundPaint = Paint().apply { color = Color.rgb(19, 34, 38) }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         textAlign = Paint.Align.CENTER
         typeface = Typeface.DEFAULT_BOLD
     }
+    private val markerPaint = Paint().apply { color = FixtureProbe.OVERLAY_RGB }
 
     override fun onDraw(canvas: Canvas) {
         canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(),
@@ -77,6 +81,14 @@ internal class InlinePreviewView(context: Context) : View(context) {
             textPaint.textSize *= width * 0.9f / textPaint.measureText(LABEL)
         }
         canvas.drawText(LABEL, width / 2f, height / 2f - (textPaint.ascent() + textPaint.descent()) / 2f, textPaint)
+        if (evidenceMode) {
+            val x = width / 2f
+            val y = height * .72f
+            textPaint.textSize = minOf(context.dp(15).toFloat(), height * .18f, width / 11f)
+            canvas.drawText(FixtureProbe.OVERLAY_MARKER, x, y, textPaint)
+            val radius = minOf(context.dp(12).toFloat(), height * .08f)
+            canvas.drawRect(x - radius, y + radius / 2, x + radius, y + radius * 2.5f, markerPaint)
+        }
     }
 
     private companion object { const val LABEL = "BẮT ĐẦU" }

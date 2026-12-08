@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/native/capture_state.dart';
 import '../../core/native/native_bridge.dart';
 import '../../core/native/overlay_state.dart';
+import 'capture_diagnostics.dart';
 import 'overlay_diagnostics.dart';
 
 class DiagnosticsScreen extends StatefulWidget {
@@ -24,6 +26,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   bool _failed = false;
   bool _commandPending = false;
   String? _commandError;
+  String? _captureError;
 
   @override
   void initState() {
@@ -74,14 +77,21 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     });
   }
 
-  Future<void> _runOverlayCommand(OverlayCommand command) async {
+  Future<void> _runCommand(
+    Future<void> Function() command, {
+    bool capture = false,
+  }) async {
     setState(() {
       _commandPending = true;
-      _commandError = null;
+      if (capture) {
+        _captureError = null;
+      } else {
+        _commandError = null;
+      }
     });
     String? error;
     try {
-      await _bridge.overlayCommand(command);
+      await command();
     } on PlatformException catch (failure) {
       error = failure.code;
     } on MissingPluginException {
@@ -90,7 +100,11 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       if (mounted) {
         setState(() {
           _commandPending = false;
-          _commandError = error;
+          if (capture) {
+            _captureError = error;
+          } else {
+            _commandError = error;
+          }
         });
       }
     }
@@ -155,7 +169,20 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                   overlay: overlay,
                   busy: _commandPending,
                   commandError: _commandError,
-                  onCommand: _runOverlayCommand,
+                  onCommand: (command) =>
+                      _runCommand(() => _bridge.overlayCommand(command)),
+                ),
+              ],
+              if (activity.capture case final NativeCaptureState capture) ...[
+                const SizedBox(height: 24),
+                CaptureDiagnostics(
+                  capture: capture,
+                  busy: _commandPending,
+                  commandError: _captureError,
+                  onCommand: (command) => _runCommand(
+                    () => _bridge.captureCommand(command),
+                    capture: true,
+                  ),
                 ),
               ],
             ],

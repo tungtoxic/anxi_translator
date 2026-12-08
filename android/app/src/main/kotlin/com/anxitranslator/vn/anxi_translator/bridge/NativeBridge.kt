@@ -1,10 +1,12 @@
 package com.anxitranslator.vn.anxi_translator.bridge
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.provider.Settings
+import com.anxitranslator.vn.anxi_translator.capture.CaptureSession
 import com.anxitranslator.vn.anxi_translator.overlay.OverlayFailure
 import com.anxitranslator.vn.anxi_translator.overlay.OverlaySession
 import io.flutter.plugin.common.BinaryMessenger
@@ -23,6 +25,7 @@ internal class NativeBridge(
     private var sequence = 0L
     private var eventSink: EventChannel.EventSink? = null
     private var lastOverlayState = OverlaySession.state
+    private val captureChanged: () -> Unit = { dispatchChange("stateChanged") }
     private val overlayChanged: () -> Unit = {
         val state = OverlaySession.state
         val type = when {
@@ -37,8 +40,10 @@ internal class NativeBridge(
     init {
         if (debug) {
             OverlaySession.refreshPermission(activity)
+            CaptureSession.refresh(activity)
             lastOverlayState = OverlaySession.state
             OverlaySession.observe(overlayChanged)
+            CaptureSession.observe(captureChanged)
         }
         commands.setMethodCallHandler(::handleCommand)
         events.setStreamHandler(this)
@@ -46,7 +51,7 @@ internal class NativeBridge(
 
     private fun handleCommand(call: MethodCall, result: MethodChannel.Result) {
         val method = call.method
-        if (method != "getCapabilities" && method != "getState" && (!debug || method !in overlayCommands)) {
+        if (method != "getCapabilities" && method != "getState" && (!debug || method !in debugCommands)) {
             result.notImplemented()
             return
         }
@@ -58,7 +63,7 @@ internal class NativeBridge(
             val response = when (method) {
                 "getCapabilities" -> mapOf("release" to Build.VERSION.RELEASE, "sdkInt" to Build.VERSION.SDK_INT)
                 "getState" -> {
-                    if (debug) OverlaySession.refreshPermission(activity)
+                    if (debug) refreshPermissions()
                     stateSnapshot()
                 }
                 "openOverlayPermissionSettings" -> {
@@ -70,6 +75,14 @@ internal class NativeBridge(
                     OverlaySession.start(activity)
                 }
                 "stopOverlay" -> OverlaySession.stop()
+                "startCapture" -> {
+                    if (!activityResumed) throw OverlayFailure("INVALID_CAPTURE_STATE")
+                    CaptureSession.request(activity)
+                }
+                "stopCapture" -> CaptureSession.requestStop()
+                "requestCaptureNotifications" -> activity.requestPermissions(
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS), CaptureSession.NOTIFICATION_REQUEST
+                )
                 else -> OverlaySession.runCommand(method, activity)
             }
             result.success(if (response is Unit) null else response)
@@ -83,7 +96,7 @@ internal class NativeBridge(
     fun setActivityResumed(resumed: Boolean) {
         if (activityResumed == resumed) return
         activityResumed = resumed
-        if (debug && resumed) OverlaySession.refreshPermission(activity)
+        if (debug && resumed) refreshPermissions()
         dispatchChange("stateChanged")
     }
 
@@ -95,16 +108,27 @@ internal class NativeBridge(
     override fun onCancel(arguments: Any?) { eventSink = null }
 
     fun detach() {
-        if (debug) OverlaySession.removeObserver(overlayChanged)
+        if (debug) {
+            OverlaySession.removeObserver(overlayChanged)
+            CaptureSession.removeObserver(captureChanged)
+        }
         eventSink = null
         events.setStreamHandler(null)
         commands.setMethodCallHandler(null)
     }
 
+    private fun refreshPermissions() {
+        OverlaySession.refreshPermission(activity)
+        CaptureSession.refresh(activity)
+    }
+
     private fun stateSnapshot() = buildMap {
         put("activityResumed", activityResumed)
         put("sequence", sequence)
-        if (debug) put("overlay", OverlaySession.state.toMessage())
+        if (debug) {
+            put("overlay", OverlaySession.state.toMessage())
+            put("capture", CaptureSession.status.message())
+        }
     }
 
     private fun dispatchChange(type: String) {
@@ -117,9 +141,10 @@ internal class NativeBridge(
     }
 
     private companion object {
-        val overlayCommands = setOf(
+        val debugCommands = setOf(
             "openOverlayPermissionSettings", "startOverlay", "stopOverlay",
             "beginRegionSelection", "toggleInlineOverlay", "toggleFloatingWindow",
+            "startCapture", "stopCapture", "requestCaptureNotifications",
         )
     }
 }

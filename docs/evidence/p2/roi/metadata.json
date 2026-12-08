@@ -1,0 +1,118 @@
+{
+  "sessionId": "06a77f77-b693-4f25-8836-8cbd0bc27d4e",
+  "requestedAtElapsedNanos": 2338913644600,
+  "afterFrameId": 328,
+  "previewCreatedElapsedNanos": 2328637685364,
+  "overlayMarker": "ANXI_OVERLAY_739",
+  "overlayWindowAlpha": 0.6200000047683716,
+  "overlayScreenBounds": [
+    156,
+    868,
+    1079,
+    1989
+  ],
+  "normalizedRoi": [
+    0.1453550010919571,
+    0.33421555161476135,
+    1,
+    0.8430245518684387
+  ],
+  "frames": [
+    {
+      "png": "frame-329.png",
+      "frameId": 329,
+      "elapsedRealtimeNanos": 2339118596530,
+      "imageTimestampNanos": 2339113431929,
+      "width": 1080,
+      "height": 2400,
+      "rotationDegrees": 0,
+      "geometryVersion": 2,
+      "pixelStride": 4,
+      "rowStride": 4320,
+      "fixtureTick": 3,
+      "densityDpi": 420,
+      "fixtureScreenBounds": [
+        0,
+        132,
+        1080,
+        2337
+      ],
+      "fixtureCaptureBounds": [
+        0,
+        132.00000000000006,
+        1080,
+        2337.882352941176
+      ],
+      "roiCapturePixels": [
+        156,
+        869,
+        1080,
+        1992
+      ]
+    },
+    {
+      "png": "frame-330.png",
+      "frameId": 330,
+      "elapsedRealtimeNanos": 2339728729833,
+      "imageTimestampNanos": 2339529261922,
+      "width": 1080,
+      "height": 2400,
+      "rotationDegrees": 0,
+      "geometryVersion": 2,
+      "pixelStride": 4,
+      "rowStride": 4320,
+      "fixtureTick": 4,
+      "densityDpi": 420,
+      "fixtureScreenBounds": [
+        0,
+        132,
+        1080,
+        2337
+      ],
+      "fixtureCaptureBounds": [
+        0,
+        132.00000000000006,
+        1080,
+        2337.882352941176
+      ],
+      "roiCapturePixels": [
+        156,
+        869,
+        1080,
+        1992
+      ]
+    },
+    {
+      "png": "frame-331.png",
+      "frameId": 331,
+      "elapsedRealtimeNanos": 2340298135762,
+      "imageTimestampNanos": 2339965954273,
+      "width": 1080,
+      "height": 2400,
+      "rotationDegrees": 0,
+      "geometryVersion": 2,
+      "pixelStride": 4,
+      "rowStride": 4320,
+      "fixtureTick": 5,
+      "densityDpi": 420,
+      "fixtureScreenBounds": [
+        0,
+        132,
+        1080,
+        2337
+      ],
+      "fixtureCaptureBounds": [
+        0,
+        132.00000000000006,
+        1080,
+        2337.882352941176
+      ],
+      "roiCapturePixels": [
+        156,
+        869,
+        1080,
+        1992
+      ]
+    }
+  ]
+}

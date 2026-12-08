@@ -6,12 +6,16 @@ import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.RectF
 import android.hardware.display.DisplayManager
+import android.os.SystemClock
 import android.util.Log
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
+import com.anxitranslator.vn.anxi_translator.capture.Bounds
+import com.anxitranslator.vn.anxi_translator.capture.CaptureSession
+import com.anxitranslator.vn.anxi_translator.capture.EvidenceOverlay
 
 internal class OverlayController(
     service: Context,
@@ -28,6 +32,8 @@ internal class OverlayController(
     private var floating: OverlayWindow? = null
     private var bubblePosition: Point? = null
     private var mode = Display.NONE
+    private var captureVisible = OverlaySession.captureVisible
+    private var captureRevision = OverlaySession.captureRevision
     var roi: RectF? = null
         private set
 
@@ -37,7 +43,26 @@ internal class OverlayController(
     val floatingVisible get() = floating != null
 
     fun start() {
-        showBubble()
+        if (captureVisible != false) showBubble()
+        onChange(this)
+    }
+
+    fun applyCaptureGate(visible: Boolean?, revision: Long) {
+        val revisionChanged = captureVisible != null && revision != captureRevision
+        val wasVisible = captureVisible
+        captureVisible = visible
+        captureRevision = revision
+        if (revisionChanged) roi = null
+        if (wasVisible != visible || revisionChanged) {
+            remove(selector)
+            selector = null
+            removeDisplay()
+            removeBubble()
+            if (visible != false) {
+                showBubble()
+                showDisplay()
+            }
+        }
         onChange(this)
     }
 
@@ -46,7 +71,7 @@ internal class OverlayController(
     fun toggleFloating() = setDisplay(if (mode == Display.FLOATING) Display.NONE else Display.FLOATING)
 
     private fun setDisplay(display: Display) {
-        if (selectorVisible) throw OverlayFailure("INVALID_STATE")
+        if (selectorVisible || captureVisible == false) throw OverlayFailure("INVALID_STATE")
         removeDisplay()
         mode = display
         showDisplay()
@@ -54,6 +79,7 @@ internal class OverlayController(
     }
 
     fun selectRegion() {
+        if (captureVisible == false) throw OverlayFailure("INVALID_STATE")
         if (selectorVisible) return
         val area = safeArea()
         val view = RegionSelectorView(context) { selected ->
@@ -96,13 +122,15 @@ internal class OverlayController(
     private fun showBubble(expanded: Boolean = false) {
         val area = safeArea()
         val width = context.dp(if (expanded) 184 else 56).coerceAtMost(area.width())
-        val height = context.dp(if (expanded) 248 else 56).coerceAtMost(area.height())
+        val evidenceAction = if (captureVisible == true) ({ CaptureSession.export() }) else null
+        val expandedHeight = if (evidenceAction != null) 296 else 248
+        val height = context.dp(if (expanded) expandedHeight else 56).coerceAtMost(area.height())
         val position = bubblePosition ?: Point(area.right - width - context.dp(12), area.top + context.dp(40))
         val view = BubbleView(context, expanded, onMenu = { windowAction { showBubble(!expanded) } },
             onSelect = { windowAction { selectRegion() } },
             onInline = { windowAction { showBubble(); toggleInline() } },
             onFloating = { windowAction { showBubble(); toggleFloating() } },
-            onStop = stop)
+            onStop = stop, onEvidence = evidenceAction)
         removeBubble()
         val window = add(view, "Bubble", position.x, position.y, width, height)
         bubble = window
@@ -136,10 +164,21 @@ internal class OverlayController(
         val alpha = minOf(0.62f, opacityLimit * 0.95f)
         // Only this window is pass-through. Adding a second pass-through window
         // would require budgeting 1 - product(1 - alpha) across the overlap.
-        inline = add(InlinePreviewView(context), "Inline",
+        val window = add(InlinePreviewView(context, captureVisible == true), "Inline",
             area.left + (area.width() * region.left).toInt(),
             area.top + (area.height() * region.top).toInt(),
             width, height, passThrough = true, alpha = alpha)
+        inline = window
+        if (captureVisible == true) {
+            val params = window.params
+            OverlaySession.evidenceOverlay = EvidenceOverlay(
+                SystemClock.elapsedRealtimeNanos(), captureRevision,
+                Bounds(params.x.toDouble(), params.y.toDouble(),
+                    (params.x + params.width).toDouble(), (params.y + params.height).toDouble()),
+                roi?.let { Bounds(it.left.toDouble(), it.top.toDouble(), it.right.toDouble(), it.bottom.toDouble()) },
+                alpha,
+            )
+        }
         // Keep the bounded controls above the static preview.
         if (bubbleVisible) showBubble()
     }
@@ -175,6 +214,7 @@ internal class OverlayController(
     }
 
     private fun removeDisplay() {
+        OverlaySession.evidenceOverlay = null
         remove(inline)
         inline = null
         remove(floating)

@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="com.anxitranslator.vn.anxi_translator.CAPTURE_FIXTURE"/>
     <application
         android:label="Anxi P1 Fixture"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">

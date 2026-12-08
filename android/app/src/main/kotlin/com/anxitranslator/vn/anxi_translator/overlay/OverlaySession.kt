@@ -5,6 +5,8 @@ import android.content.Intent
 import android.graphics.RectF
 import android.hardware.input.InputManager
 import android.provider.Settings
+import com.anxitranslator.vn.anxi_translator.capture.CaptureSession
+import com.anxitranslator.vn.anxi_translator.capture.EvidenceOverlay
 
 internal class OverlayFailure(val code: String) : RuntimeException(code)
 
@@ -42,6 +44,11 @@ internal object OverlaySession {
     var state = OverlayState()
         private set
     var owner: OverlayService? = null
+    var captureVisible: Boolean? = null
+        private set
+    var captureRevision = 0L
+        private set
+    @Volatile var evidenceOverlay: EvidenceOverlay? = null
     private val listeners = linkedSetOf<() -> Unit>()
 
     fun observe(listener: () -> Unit) { listeners.add(listener) }
@@ -60,9 +67,17 @@ internal object OverlaySession {
         val revoked = !granted && state.permissionGranted && state.phase != "IDLE"
         update(state.copy(permissionGranted = granted, maxAlpha = maxAlpha))
         if (revoked) {
+            CaptureSession.overlayStopped(context, "OVERLAY_PERMISSION_DENIED")
             if (state.phase == "ACTIVE") owner?.finish("OVERLAY_PERMISSION_DENIED")
             else update(state.copy(phase = "STOPPING", error = "OVERLAY_PERMISSION_DENIED"))
         }
+    }
+
+    fun captureGate(visible: Boolean?, revision: Long) {
+        if (captureVisible == visible && captureRevision == revision) return
+        captureVisible = visible
+        captureRevision = revision
+        owner?.applyCaptureGate(visible, revision)
     }
 
     fun start(context: Context) {
