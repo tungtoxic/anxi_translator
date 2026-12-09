@@ -1,0 +1,4 @@
+CPU usage from 306019ms to 20666ms ago (2026-12-09 16:05:24.737 to 2026-12-09 16:10:10.090):
+ +0% 3483/com.anxitranslator.vn.overlayfixture: 0% user + 0% kernel
+ +0% 3517/com.anxitranslator.vn.anxi_translator: 0% user + 0% kernel
+44% TOTAL: 13% user + 26% kernel + 0.1% iowait + 3.8% irq + 0.2% softirq

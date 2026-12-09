@@ -1,0 +1,13 @@
+>   Window #7 Window{5e04948 u0 Anxi P1 Tracking}:
+      mDisplayId=0 mSession=Session{e22df4 3517:u0a10231} mClient=android.os.BinderProxy@641a7eb
+      mOwnerUid=10231 showForAllUsers=false package=com.anxitranslator.vn.anxi_translator appop=SYSTEM_ALERT_WINDOW
+>     mAttrs={(0,132)(1080x2205) gr=TOP LEFT CENTER sim={adjust=pan} ty=APPLICATION_OVERLAY fmt=TRANSLUCENT alpha=0.62
+        fl=NOT_FOCUSABLE NOT_TOUCHABLE NOT_TOUCH_MODAL LAYOUT_IN_SCREEN HARDWARE_ACCELERATED
+        pfl=FIT_INSETS_CONTROLLED
+>     WindowStateAnimator{a17fd42 Anxi P1 Tracking}:
+>       mSurface=Surface(name=VRI-Anxi P1 Tracking#234)/@0xcaa1ede
+        Surface: shown=true      mDrawState=HAS_DRAWN       mLastHidden=false
+        mEnterAnimationPending=false
+>       mShownAlpha=0.62 mAlpha=0.62 mLastAlpha=0.62
+      isOnScreen=true
+      isVisible=true

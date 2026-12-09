@@ -1,0 +1,236 @@
+{
+  "measurement": "android_canvas",
+  "modes": {
+    "VSYNC": {
+      "trace_dropped": 0,
+      "phases": {
+        "stationary": {
+          "canvas_draws": 30,
+          "canvas_hz": 14.88,
+          "canvas_fixed_title_px": {
+            "samples": 30,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "canvas_eligible": 120,
+          "canvas_paragraph_px": {
+            "samples": 120,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.007
+          },
+          "image_to_canvas_ms": {
+            "samples": 30,
+            "p50": 29.166,
+            "p95": 63.275,
+            "max": 63.436
+          },
+          "paired_fixture_to_canvas_ms": {
+            "samples": 29,
+            "p50": 64.796,
+            "p95": 100.567,
+            "max": 110.658
+          },
+          "held_fixed_title_px": {
+            "samples": 120,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "held_eligible": 480,
+          "held_paragraph_px": {
+            "samples": 480,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          }
+        },
+        "slow": {
+          "canvas_draws": 163,
+          "canvas_hz": 54.31,
+          "canvas_fixed_title_px": {
+            "samples": 163,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "canvas_eligible": 598,
+          "canvas_paragraph_px": {
+            "samples": 598,
+            "p50": 0.903,
+            "p95": 3.3,
+            "max": 4.821
+          },
+          "image_to_canvas_ms": {
+            "samples": 163,
+            "p50": 47.755,
+            "p95": 80.811,
+            "max": 85.108
+          },
+          "paired_fixture_to_canvas_ms": {
+            "samples": 163,
+            "p50": 85.12,
+            "p95": 118.005,
+            "max": 124.835
+          },
+          "held_fixed_title_px": {
+            "samples": 180,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "held_eligible": 662,
+          "held_paragraph_px": {
+            "samples": 662,
+            "p50": 1.938,
+            "p95": 5.72,
+            "max": 13.778
+          }
+        },
+        "moderate": {
+          "canvas_draws": 69,
+          "canvas_hz": 54.39,
+          "canvas_fixed_title_px": {
+            "samples": 69,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "canvas_eligible": 183,
+          "canvas_paragraph_px": {
+            "samples": 183,
+            "p50": 2.626,
+            "p95": 10.999,
+            "max": 19.366
+          },
+          "canvas_transition_px": {
+            "samples": 36,
+            "p50": 7.216,
+            "p95": 19.366,
+            "max": 19.366
+          },
+          "image_to_canvas_ms": {
+            "samples": 69,
+            "p50": 58.199,
+            "p95": 82.393,
+            "max": 84.703
+          },
+          "paired_fixture_to_canvas_ms": {
+            "samples": 69,
+            "p50": 95.577,
+            "p95": 119.824,
+            "max": 121.718
+          },
+          "canvas_after_transition_px": {
+            "samples": 147,
+            "p50": 2.558,
+            "p95": 6.277,
+            "max": 8.276
+          },
+          "held_fixed_title_px": {
+            "samples": 75,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "held_eligible": 196,
+          "held_paragraph_px": {
+            "samples": 196,
+            "p50": 5.926,
+            "p95": 16.992,
+            "max": 24.694
+          }
+        },
+        "reverse": {
+          "canvas_draws": 185,
+          "canvas_hz": 55.25,
+          "canvas_fixed_title_px": {
+            "samples": 185,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "canvas_eligible": 571,
+          "canvas_paragraph_px": {
+            "samples": 559,
+            "p50": 1.291,
+            "p95": 5.177,
+            "max": 45.334
+          },
+          "image_to_canvas_ms": {
+            "samples": 185,
+            "p50": 58.041,
+            "p95": 82.147,
+            "max": 85.848
+          },
+          "paired_fixture_to_canvas_ms": {
+            "samples": 185,
+            "p50": 97.196,
+            "p95": 119.127,
+            "max": 122.344
+          },
+          "canvas_missing_lost": 12,
+          "held_fixed_title_px": {
+            "samples": 201,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "held_eligible": 613,
+          "held_paragraph_px": {
+            "samples": 597,
+            "p50": 3.364,
+            "p95": 11.358,
+            "max": 54.928
+          },
+          "held_missing_lost": 16,
+          "canvas_recovery_to_three_samples_at_12_px_ms": 185.194,
+          "held_recovery_to_three_samples_at_12_px_ms": 199.439
+        },
+        "settled": {
+          "canvas_draws": 36,
+          "canvas_hz": 17.95,
+          "canvas_fixed_title_px": {
+            "samples": 36,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "canvas_eligible": 144,
+          "canvas_paragraph_px": {
+            "samples": 144,
+            "p50": 0.0,
+            "p95": 12.352,
+            "max": 12.902
+          },
+          "image_to_canvas_ms": {
+            "samples": 36,
+            "p50": 28.736,
+            "p95": 69.205,
+            "max": 79.041
+          },
+          "paired_fixture_to_canvas_ms": {
+            "samples": 36,
+            "p50": 66.675,
+            "p95": 116.424,
+            "max": 148.073
+          },
+          "held_fixed_title_px": {
+            "samples": 115,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "held_eligible": 460,
+          "held_paragraph_px": {
+            "samples": 460,
+            "p50": 0.0,
+            "p95": 5.794,
+            "max": 12.902
+          }
+        }
+      }
+    }
+  }
+}

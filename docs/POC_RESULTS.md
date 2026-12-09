@@ -279,3 +279,36 @@ Các ứng viên tiếp theo trong gate dọc là giảm độ tuổi ảnh từ
 ## Build, test và chạy lại
 
 `dart format`, `flutter analyze`, `flutter test` (6 ca), `flutter build apk --debug`, Gradle `:app:testDebugUnitTest` (13 ca) và `:p1_fixture:assembleDebug` đều PASS. Hai APK đã cài trên Pixel 8 standalone. Gradle còn cảnh báo cấu hình deprecated sẵn có. Hướng dẫn tái hiện và phân tích CSV nằm ở [README](../README.md#đo-bù-trễ-p31-r).
+
+# Kết quả P3.1-R2 — Tracking dọc hai nhịp
+
+## Triển khai và kiểm thử tự động
+
+Chế độ D thêm nhánh đo dịch chuyển dọc trên vùng chữ của frame RGBA đang mở. Nhánh này lấy kênh xanh tại 56 cột, gộp thành hai dải theo hàng và bỏ mép, vùng giữa có marker, tiêu đề và phần điều khiển. Bộ so khớp dùng tương đồng cosine, tìm trong cửa sổ hữu hạn theo khoảng thời gian quan sát, nội suy đỉnh và từ chối đỉnh cạnh tranh. Hai buffer profile và mảng điểm tương đồng được dùng lại. Không lấy tọa độ ground truth, tốc độ kịch bản hoặc mã frame fixture làm đầu vào cho predictor.
+
+Matcher 15 Hz vẫn quyết định vị trí tuyệt đối và ID. Renderer dùng hiệu dịch tích lũy từ frame neo đến quan sát nhanh gần nhất rồi dự đoán phần còn thiếu từ timestamp của quan sát đó. Khóa phiên, generation, geometry, stream và epoch ngăn ghép nhầm mốc. Nhánh nhanh có thể cập nhật Canvas độc lập. Nếu dấu vết nhanh không đủ tin cậy, D dùng predictor của C. Khi xác định jump, các đoạn đang di chuyển chờ kết quả precise ở vị trí mới. Tiêu đề cố định, cửa sổ inline, bố cục chữ và alpha 0,62 dùng cùng đường vẽ. Giới hạn ngoại suy vẫn là 105 ms và 36 px.
+
+Thay đổi nằm ở `FastVerticalMotion.kt`, `TrackingPipeline.kt`, `VerticalMotion.kt`, `FrameGeometry.kt`, các lớp native overlay, nút debug Flutter và `tools/p3_latency.py`. Fixture giữ nguyên kịch bản để phép so sánh C/D dùng cùng đầu vào. Đã chạy dart format, flutter analyze, 6 test Flutter, 19 test Kotlin, build APK debug và fixture. Sáu ca Kotlin mới kiểm tra dịch chuyển, mẫu lặp, ảnh trống, timestamp 30/60 Hz, dừng, đổi dấu vận tốc, mất mẫu, rebasing và jump. Trình phân tích vẫn tạo đúng kết quả khi chạy lại raw CSV chế độ C ở P3.1-R.
+
+## Kết quả trên Pixel 8 standalone
+
+**Gate cuộn dọc 320 px/s: PASS trên cả ba lượt D.** Ngưỡng p95 12 px áp dụng cho toàn bộ pha, gồm chuyển tốc. Phép thử nhảy về đầu trang phát hiện lớp dịch cũ còn hiện ngắn hạn. Kết quả giới hạn ở fixture portrait trên Pixel 8.
+
+| Lượt | Canvas p95 (px) | Giữa cập nhật p95 (px) | 200 ms đầu / phần còn lại, Canvas p95 (px) | Độ phủ tại Canvas | Capture / precise / fast / Canvas (Hz) | Capture→update p95 (ms) | Fast p95 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [C đối chứng](evidence/p3-1r2/c-standard/latency-summary.json) | 11,00 | 16,99 | 19,37 / 6,28 | 183/183 | 59,11 / 15,00 / — / 54,39 | 40,65 | — |
+| [D1](evidence/p3-1r2/d-standard-1/latency-summary.json) | 8,86 | 10,54 | 10,07 / 8,86 | 195/195 | 58,32 / 15,02 / 43,78 / 59,98 | 54,20 | 11,99 |
+| [D2](evidence/p3-1r2/d-standard-2/latency-summary.json) | 8,00 | 10,07 | 12,87 / 5,25 | 199/199 | 58,50 / 14,83 / 34,96 / 60,02 | 52,50 | 9,77 |
+| [D3](evidence/p3-1r2/d-standard-3/latency-summary.json) | 9,65 | 11,68 | 20,40 / 6,19 | 193/193 | 60,13 / 15,24 / 35,29 / 60,12 | 66,87 | 11,61 |
+
+C và D chạy cùng APK, fixture, viewport và phiên MediaProjection. C đạt 12 px tại Canvas trong lượt đối chứng mới, nhưng giữa các cập nhật vẫn vượt ngưỡng. Số đo lịch sử C được giữ riêng. D giữ đủ 587/587 mẫu tại Canvas trong pha vừa, không có mẫu lệch trên 60 px ở ba chuỗi chuẩn. Tính cả chuỗi, số mẫu đủ khả kiến nhưng thiếu bản dịch ở D1/D2/D3 là 15/22/20. Chúng nằm trong mẫu số và xuất hiện ở các pha khác. Mỗi lượt có ground truth, kết quả precise, trace Canvas và thống kê theo pha. Tất cả 2.131 tham chiếu fast trong các lần vẽ D của năm lượt đều có bản ghi tương ứng. Queue telemetry báo 0 lần loại bản ghi trong các pha đã đo.
+
+Cấu hình AVD 4 vCPU, 4096 MB. Android 17 x86_64 báo MemTotal 4.006.168 KiB và page size 16 KB. Host còn ít RAM trong các lượt đo, xem `device.txt` từng lượt. Không chạy Gradle hay screenrecord. CPU đo nhanh sau lượt chuẩn C là 55,5% và D1 là 81,4% theo thang `top`. PSS tương ứng 220.490 và 186.212 KiB, lấy ngay sau lượt, có thể dao động theo tải và GC. Hai profile dùng tổng 14.688 byte mỗi stream trên geometry này, cấp phát lại khi khởi tạo stream và tái dùng giữa frame. Chưa có profiler tách tổng allocation rate của từng nhánh. Nhịp đặt 30 Hz cộng các frame neo precise dẫn tới 34,96–43,78 Hz thực đo ở pha vừa. Chưa có lượt kiểm soát 30 Hz cố định hoặc phép đo trình bày vật lý.
+
+## Biến tốc và hồi quy
+
+- [C biến tốc](evidence/p3-1r2/c-variable/latency-summary.json), [D biến tốc 1](evidence/p3-1r2/d-variable-1/latency-summary.json) và [D biến tốc 2](evidence/p3-1r2/d-variable-2/latency-summary.json) dùng cùng hai pha dừng. Overshoot tối đa sau dừng là 13,18 và 18,04 px ở C, 10,22 và 13,17 px ở D1, 11,70 và 13,64 px ở D2. Sau đổi hướng trong chuỗi chuẩn, thời gian ổn định theo ba mẫu Canvas liên tiếp là 185 ms ở C và 67–91 ms ở D.
+- Đứng yên ở đầu các lượt chuẩn có p95 0 px và tiêu đề cố định giữ sai số 0 px. Khi mở lượt biến tốc D2 từ vị trí cuộn 87,2 px, fixture nhảy về đầu. Nhánh nhanh nhận kết quả `AMBIGUOUS` (độ tin cậy 0,62), ngắt chuỗi tích lũy và rơi về tọa độ cũ. Canvas còn vẽ các đoạn cũ ở 32,6, 48,3 và 81,2 ms. Kết quả precise mới lên Canvas ở khoảng 99,4 ms. Pha đứng yên của lượt này có p95 87,97 px do các mẫu đầu đó. Các ID cùng lệch một lượng và về đúng vị trí, không có bằng chứng hoán đổi đoạn. Xếp ca loại bỏ overlay cũ khi reset là FAIL. Nhánh phân biệt jump với ảnh mơ hồ còn cần xử lý.
+- ROI và viewport PASS khi cuộn tay. Sau thao tác kéo xuyên chữ Việt và kéo ngược, fixture tăng bộ đếm 0→2, các đoạn ra khỏi viewport biến mất và trở lại bên trong ROI. Window báo `NOT_TOUCHABLE`, alpha 0,62. Ảnh capture sạch trong phiên (xuất khi bắt đầu lượt C) có 0 pixel marker magenta, màn hình D có 480. Các lượt D chạy qua cùng cổng kiểm tra capture sạch. Dừng từ AX trả projection về `null` và còn 0 service, window, virtual display hoặc tracking thread. [ROI](evidence/p3-1r2/regression/roi.png), [kéo xuyên và đảo chiều](evidence/p3-1r2/regression/reverse-through-roi.png), [cleanup](evidence/p3-1r2/regression/cleanup.txt)
+
+Dừng tại P3.1-R2 để review. Kết quả cuộn vừa đạt mục tiêu. Reset trang lớn vẫn có độ lệch thoáng qua và hiệu năng trên thiết bị thật chưa được xác minh.

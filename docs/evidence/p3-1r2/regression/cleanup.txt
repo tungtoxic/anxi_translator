@@ -1,0 +1,8 @@
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection:
+null
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  (nothing)
+windows=0
+displays=0
+threads=0

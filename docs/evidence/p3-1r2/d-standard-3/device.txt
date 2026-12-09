@@ -1,0 +1,11 @@
+2026-12-09T16:09:16.5213179+07:00
+session=dff3ed64-8015-4daa-b996-34e4d10f9c4a
+Windows total/free KiB: 16474168/1180176
+screenrecord pid=
+Gradle workers=0
+MemTotal:        4006168 kB
+MemFree:          580356 kB
+MemAvailable:    2021520 kB
+           TOTAL PSS:   187035            TOTAL RSS:   309760       TOTAL SWAP PSS:     3992
+ 3517 u0_a231      20   0  22G 356M 185M S 69.2   2.2   2:00.69 com.anxitranslator.vn.anxi_translator
+ 3483 u0_a232      10 -10  14G 152M  97M S 26.9   0.9   0:47.45 com.anxitranslator.vn.overlayfixture
