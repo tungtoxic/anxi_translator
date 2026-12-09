@@ -381,3 +381,57 @@ APK dùng để đo nằm tại `build/app/outputs/flutter-apk/app-debug.apk` v�
 | App ngoài fixture, thiết bị ARM64, zoom/reflow | UNVERIFIED | Milestone đo trên một Pixel 8 standalone và hai fixture. |
 
 Dừng ở P3.2. Ưu tiên giảm chi phí xác minh 2D và cải thiện hồi phục khi clip hoặc nhảy lớn, rồi đo lại toàn bộ ngưỡng trên emulator trước khi mở P3.3.
+
+# Kết quả P3.2-R
+
+## R0 và đối chứng Mode D
+
+Hai bản Anxi được cài lần lượt trên cùng một Pixel 8 standalone và dùng cùng APK fixture. Baseline `bc34d6e` được build trong worktree riêng. Bản `22f2307` có SHA-256 của APK đo ở P3.2. Cả hai lượt mỗi bản chạy với Gradle và screenrecord dừng. RAM host vẫn biến thiên theo lượt. [APK, cấu hình](evidence/p3-2-r/setup.txt)
+
+| Bản và lượt | Canvas / giữa cập nhật p95 (px) | Capture→update p95 (ms) | Capture / precise / Canvas (Hz) |
+| --- | ---: | ---: | ---: |
+| [bc34d6e, 1](evidence/p3-2-r/bc34d6e-d1/latency-summary.json) | 11,87 / 12,48 | 55,52 | 59,06 / 14,97 / 60,00 |
+| [bc34d6e, 2](evidence/p3-2-r/bc34d6e-d2/latency-summary.json) | 10,59 / 11,01 | 50,50 | 58,45 / 15,03 / 60,02 |
+| [22f2307, 1](evidence/p3-2-r/22f2307-d1/latency-summary.json) | 8,44 / 13,53 | 57,73 | 58,24 / 14,98 / 58,94 |
+| [22f2307, 2](evidence/p3-2-r/22f2307-d2/latency-summary.json) | 9,73 / 10,05 | 46,30 | 59,18 / 15,00 / 60,02 |
+
+Bốn lượt qua hai ngưỡng chính. Không tái hiện được lỗi Mode D 15,05 px của lần đo trước. Hai lượt mỗi bản và RAM biến thiên chưa đủ để quy nguyên nhân cho môi trường hoặc khẳng định cải thiện D.
+
+Mode E với Perfetto đo p95 **41,48 ms** cho callback, **41,44 ms** giữ Image, **16,40 ms** tuổi ảnh khi acquire, **10,63 ms** sao chép luma, **26,75 ms** fast match và **34,41 ms** precise match. Ở nhánh fast, cửa sổ đầu có 1.172 lượt chấm điểm p95 và 56.533 lần đọc sample p95. Fallback thứ nhất góp tới 1.684 lượt chấm p95. Payload mảng điểm cấp phát p95 24.000 byte ở fast và 47.808 byte ở precise. Đây là ước lượng lượng cấp phát từ mảng điểm đã tạo, không gồm object, bitmap hay tổng allocation heap. Template đã warm up trước pha vừa, nên bộ đếm template ở pha này bằng 0. [Trace và phân vị](evidence/p3-2-r/e-vertical-trace-on/profile.json)
+
+Trên cùng APK và phiên chia sẻ, lượt E tắt/bật Perfetto lần lượt đạt 26,24/40,71 Hz capture và 106,76/26,77 ms fast p95. Lượt tắt trace có nhiễu lớn hơn. Một cặp lượt chưa tách được overhead Perfetto khỏi tải và biến thiên runtime. Đánh giá chất lượng F dùng lượt tắt trace.
+
+## Candidate K và O
+
+**K** dùng luma giảm mẫu trong pool tối đa ba buffer. Capture sao chép vào bộ nhớ sở hữu riêng, đóng Image rồi chuyển frame mới nhất cho worker. Worker xử lý ít điểm ảnh trên các vùng chữ giữa hai frame, bỏ tiêu đề, lọc peak lặp và dùng đồng thuận dịch chuyển. Cùng worker tạo fast observation và precise result cho đúng một frame khi tới nhịp precise. Giữ mẫu nhận diện gốc, dùng dự đoán theo thời gian đã trôi, xác minh thô rồi tinh và giới hạn số candidate. Fusion dùng cửa sổ 105 ms và vector tối đa 36 px. Khi fast thiếu căn cứ, precise gần đây có thể dự đoán cho các ID có chuyển động nhất quán.
+
+**O** sàng lọc offline với OpenCV 4.12.0, `goodFeaturesToTrack`, LK hai chiều và lọc độ nhất quán. Dữ liệu là crop ảnh capture sạch, dịch bằng vector đã biết. Benchmark desktop một luồng có p95 0,10–0,26 px cho dọc/ngang/chéo và 6,68–7,53 ms xử lý. Ca đảo hướng giữ 38/38 cặp, ảnh trống từ chối đầy đủ. Hai phương án chưa được so trên cùng các cặp frame Android. [Kết quả desktop](evidence/p3-2-r/desktop-opencv.json) · [OpenCV LK](https://docs.opencv.org/4.x/d4/dee/tutorial_optical_flow.html)
+
+AAR `org.opencv:opencv:4.12.0` từ Maven Central khai báo Apache-2.0. Kiểm tra tĩnh xác nhận thư viện OpenCV và C++ đi kèm cho x86_64 lẫn arm64-v8a có các segment LOAD căn 16 KB. K được chọn làm Mode F để đo Android với dependency hiện tại. OpenCV chưa được đóng gói, nên chưa có số tăng kích cỡ APK, kiểm tra zip alignment, nạp thư viện hay đo bộ nhớ Mat trên Android. [AAR và ELF](evidence/p3-2-r/opencv-aar.json) · [Maven Central](https://central.sonatype.com/artifact/org.opencv/opencv/4.12.0) · [Yêu cầu Android 16 KB](https://developer.android.com/guide/practices/page-sizes)
+
+## Kết quả Mode F trên Pixel 8
+
+**Gate P3.2-R: FAIL.** Các đề nghị 12 px Canvas, 120 ms capture→update và 99% coverage giữ nguyên. Các lượt sàng lọc đã vượt ngưỡng sai số theo cả ba hướng, nên chưa mở rộng sang ma trận nghiệm thu 3/3/3/2. Lượt dọc thô đầu tiên được đọc khi CSV còn ghi và được giữ riêng để chẩn đoán. Bảng dùng các lượt hoàn chỉnh với Perfetto tắt.
+
+| Lượt | Canvas / giữa cập nhật p95 (px) | Coverage Canvas | Capture→update p95 (ms) | Đúng frame p95 (px) | Capture / precise / fast (Hz) | Fast / precise p95 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Dọc](evidence/p3-2-r/f-vertical-trace-off/latency-summary.json) | 20,32 / 23,67 | 196/196 | 45,84 | 0,83 | 59,38 / 15,49 / 30,01 | 3,74 / 11,33 |
+| [Ngang](evidence/p3-2-r/f-horizontal-1/latency-summary.json) | 35,88 / 44,99 | 120/122 | 71,47 | 1,43 | 41,09 / 14,79 / 28,17 | 18,07 / 34,27 |
+| [Chéo](evidence/p3-2-r/f-diagonal-1/latency-summary.json) | 48,46 / 51,47 | 71/77 | 61,26 | 1,34 | 53,31 / 14,86 / 30,02 | 1,97 / 18,97 |
+
+Trong hai lượt Perfetto dọc, E→F giảm callback p95 **41,48→25,51 ms**, thời gian giữ ảnh **41,44→25,44 ms**, luma copy **10,63→6,88 ms**, fast matching **26,75→2,42 ms** và precise matching **34,41→16,21 ms**. F đạt p95 chờ mailbox 4,89 ms và tuổi fast observation khi publish 27,80 ms. Capture dọc gần 60 Hz; capture ngang còn 41,09 Hz. Chưa có phép đo CPU/memory có kiểm soát giữa các phiên. Snapshot F ghi CPU 69,2–76,0% theo `top` và PSS 191.817–206.965 KiB. Pool ở 1080×2400 giữ tối đa 1.944.000 byte luma, ngoài bản luma trước của worker 648.000 byte và scratch. Chưa đo tổng allocation rate, thời gian riêng của khởi tạo template hoặc so hai cách bố trí worker. [Perfetto F](evidence/p3-2-r/f-vertical-trace-on/profile.json) · [Snapshot dọc](evidence/p3-2-r/f-vertical-trace-off/environment.txt)
+
+Sai số precise đúng frame vẫn thấp. Sai số tới Canvas ở lượt ngang vẫn 35,88 px p95 ngay trong nhóm `FAST_2D`. Lượt chéo có 10/37 fast observation mơ hồ. Nhóm không có hỗ trợ chung giữa fast và neo precise có 9 mẫu đã vẽ, p95 51,94 px. Các số liệu chỉ ra giới hạn ở chất lượng motion và fusion khi mất hỗ trợ, ngoài phần độ trễ còn lại. Không quan sát thấy mẫu đặt gần ID khác theo heuristic hình học hoặc mẫu vẽ đoạn đã rời viewport trong các lượt F chính. [Phân tích fusion](evidence/p3-2-r/fusion-screening.json)
+
+| Ca | Kết quả | Quan sát |
+| --- | --- | --- |
+| Dọc, ngang, chéo | FAIL | Đạt độ trễ cập nhật, cả ba vượt ngưỡng Canvas. Ngang và chéo dưới mục tiêu coverage 99%. |
+| Dừng gấp, đảo X, đảo cả hai trục | FAIL | VAR ghi overshoot tối đa 6,68 và 16,26 px sau hai lần dừng. Sau đảo riêng X và đảo cả hai trục cần khoảng 646 và 417 ms để đạt ba mẫu liên tiếp trong 12 px. [VAR](evidence/p3-2-r/f-variable-1/latency-summary.json) |
+| Bước nhảy X, Y, XY | FAIL | 14 mẫu sai ở bước X, mẫu sai cuối 67,37 ms. Trong pha Y không ghi được đoạn đúng. Trở về gốc sau bước XY vẽ mẫu đúng đầu tiên sau 92,48 ms. [JUM](evidence/p3-2-r/f-jumps/latency-summary.json) |
+| Đứng yên, tiêu đề cố định | PASS trên lượt chuẩn | Tiêu đề p95 bằng 0. Reset và gián đoạn là ca riêng ở trên. |
+| Capture sạch, touch-through | PASS | Marker 0 pixel trong capture, 480 trên ảnh màn hình. Kéo chéo xuyên bản dịch làm bộ đếm 0→1; khả năng tìm lại sau kéo mạnh còn hạn chế. [Frame sạch](evidence/p3-2-r/capture-input.png) · [Sau kéo](evidence/p3-2-r/touch-after.png) |
+| Clip ROI, xoay | PASS | Canvas cắt phần vượt ROI. Overlay cũ biến mất ở landscape và vẽ lại toàn viewport khi về portrait. [ROI](evidence/p3-2-r/roi.png) · [Landscape](evidence/p3-2-r/landscape.png) · [Portrait](evidence/p3-2-r/portrait-restored.png) |
+| Stop qua AX | PASS | Projection `null`, còn 0 service, virtual display, overlay window và thread tracking. [ADB cleanup](evidence/p3-2-r/cleanup.txt) |
+| Revocation riêng, ID trùng đồng thời, máy thật | UNVERIFIED | Chưa chạy ca Android thu hồi quyền riêng hoặc hai block trùng cùng hiện diện ở lượt này. |
+
+`dart format`, `flutter analyze`, 6 test Flutter, 30 test Kotlin, 2 test Python, build APK Anxi và fixture đều PASS. Đã cài APK Anxi và chạy Mode F với quyền chia sẻ một ứng dụng trên Pixel 8. Dừng ở P3.2-R. Bước review tiếp theo cần đối chiếu độ chính xác của observation liên khung trên cùng cặp frame và tìm nguyên nhân mất hỗ trợ ở phần nội dung bị clip.

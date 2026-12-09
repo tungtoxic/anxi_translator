@@ -1,0 +1,42 @@
+{
+  "artifact": "https://repo.maven.apache.org/maven2/org/opencv/opencv/4.12.0/opencv-4.12.0.aar",
+  "bytes": 117745028,
+  "sha256": "f71846a313388d9da667a59be1e921669fcf792d1ba264b3898253ca789bc3f0",
+  "libraries": {
+    "jni/x86_64/libc++_shared.so": {
+      "bytes": 1252080,
+      "load_segment_alignment": [
+        16384,
+        16384,
+        16384,
+        16384
+      ]
+    },
+    "jni/x86_64/libopencv_java4.so": {
+      "bytes": 55830920,
+      "load_segment_alignment": [
+        16384,
+        16384,
+        16384
+      ]
+    },
+    "jni/arm64-v8a/libc++_shared.so": {
+      "bytes": 1292904,
+      "load_segment_alignment": [
+        16384,
+        16384,
+        16384,
+        16384
+      ]
+    },
+    "jni/arm64-v8a/libopencv_java4.so": {
+      "bytes": 23465088,
+      "load_segment_alignment": [
+        16384,
+        16384,
+        16384
+      ]
+    }
+  },
+  "notices": []
+}

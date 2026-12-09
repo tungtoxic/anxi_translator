@@ -88,10 +88,17 @@ internal class RgbaPlane(
     fun green(x: Int, y: Int): Int = bytes.get(offset + y * rowStride + x * pixelStride + 1).toInt() and 255
 
     fun copyLuma(step: Int): ByteArray {
+        val output = ByteArray(width / step * (height / step))
+        copyLuma(step, output, ByteArray(lumaScratchBytes))
+        return output
+    }
+
+    val lumaScratchBytes get() = (width - 1) * pixelStride + 3
+
+    fun copyLuma(step: Int, output: ByteArray, row: ByteArray) {
         val columns = width / step
         val rows = height / step
-        val output = ByteArray(columns * rows)
-        val row = ByteArray((width - 1) * pixelStride + 3)
+        require(output.size == columns * rows && row.size == lumaScratchBytes)
         val input = bytes.duplicate()
         for (y in 0 until rows) {
             input.position(offset + y * step * rowStride)
@@ -106,7 +113,6 @@ internal class RgbaPlane(
                 rgbIndex += step * pixelStride
             }
         }
-        return output
     }
 
     fun copyPixels(): IntArray {

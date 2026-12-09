@@ -1,0 +1,124 @@
+{
+  "f-diagonal-1": {
+    "possible_other_block": 0,
+    "moderate_fusion": {
+      "FAST_2D": {
+        "samples": 45,
+        "p50": 6.626,
+        "p95": 14.529,
+        "max": 17.548
+      },
+      "NO_COMMON_SUPPORT": {
+        "samples": 9,
+        "p50": 43.367,
+        "p95": 51.937,
+        "max": 51.937
+      },
+      "PRECISE_2D_REBASE_AMBIGUOUS": {
+        "samples": 4,
+        "p50": 12.971,
+        "p95": 16.958,
+        "max": 16.958
+      },
+      "PRECISE_2D_REBASE_MATCHED": {
+        "samples": 2,
+        "p50": 22.164,
+        "p95": 22.206,
+        "max": 22.206
+      },
+      "REBASE_AMBIGUOUS": {
+        "samples": 10,
+        "p50": 34.935,
+        "p95": 48.959,
+        "max": 48.959
+      },
+      "REBASE_MATCHED": {
+        "samples": 1,
+        "p50": 33.446,
+        "p95": 33.446,
+        "max": 33.446
+      }
+    },
+    "jumps": {}
+  },
+  "f-horizontal-1": {
+    "possible_other_block": 0,
+    "moderate_fusion": {
+      "FAST_2D": {
+        "samples": 109,
+        "p50": 11.888,
+        "p95": 35.879,
+        "max": 55.189
+      },
+      "PRECISE_2D_NO_COMMON_SUPPORT": {
+        "samples": 8,
+        "p50": 17.047,
+        "p95": 21.522,
+        "max": 21.522
+      },
+      "PRECISE_2D_REBASE_AMBIGUOUS": {
+        "samples": 2,
+        "p50": 13.916,
+        "p95": 13.962,
+        "max": 13.962
+      },
+      "REBASE_MATCHED": {
+        "samples": 1,
+        "p50": 57.526,
+        "p95": 57.526,
+        "max": 57.526
+      }
+    },
+    "jumps": {}
+  },
+  "f-jumps": {
+    "possible_other_block": 0,
+    "moderate_fusion": {},
+    "jumps": {
+      "jump-x": {
+        "stale_samples": 14,
+        "last_stale_ms": 67.366,
+        "first_correct_ms": null
+      },
+      "jump-y": {
+        "stale_samples": 0,
+        "last_stale_ms": null,
+        "first_correct_ms": null
+      },
+      "jump-xy": {
+        "stale_samples": 0,
+        "last_stale_ms": null,
+        "first_correct_ms": 92.482
+      }
+    }
+  },
+  "f-variable-1": {
+    "possible_other_block": 0,
+    "moderate_fusion": {},
+    "jumps": {}
+  },
+  "f-vertical-trace-off": {
+    "possible_other_block": 0,
+    "moderate_fusion": {
+      "FAST_2D": {
+        "samples": 196,
+        "p50": 5.113,
+        "p95": 20.322,
+        "max": 45.589
+      }
+    },
+    "jumps": {}
+  },
+  "f-vertical-trace-on": {
+    "possible_other_block": 0,
+    "moderate_fusion": {
+      "FAST_2D": {
+        "samples": 196,
+        "p50": 2.999,
+        "p95": 14.839,
+        "max": 41.921
+      }
+    },
+    "jumps": {}
+  }
+}

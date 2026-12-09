@@ -103,3 +103,15 @@ python tools/p3_latency.py ground-truth.csv predictions.csv --render render.csv 
 6. Kéo ngang, dọc và chéo ngay trên đoạn tiếng Việt. Bộ đếm **Cuộn tay** phải tăng. Chọn ROI từ AX, kéo qua bốn mép và kiểm tra đoạn rời khung rồi quay lại. Xoay emulator và kiểm tra revision cùng việc loại overlay cũ. Chụp ảnh màn hình sau bài đo để đối chiếu với `overlay-active-input.png`. Dừng qua AX rồi kiểm tra projection, service, virtual display, window và worker theo mục P2.
 
 Mỗi phiên lấy neo ban đầu ở vị trí gốc. Mở lại fixture ở vị trí gốc nếu đã kéo trước lúc cấp quyền. Chỉ tọa độ neo và hiệu chuẩn được gửi vào Anxi. CSV ground truth lưu riêng trong fixture, còn timing strip dùng để ghép frame trong Python.
+
+## Đo P3.2-R
+
+1. Build và cài Anxi debug cùng fixture từ cùng checkout. Trên Pixel 8 standalone, chọn **F · Tracking hai trục tối ưu**. Dùng Novel cho lượt dọc và Planar cho HOR, DIA, VAR và JUM. Mỗi fixture cần một phiên chia sẻ riêng.
+2. Sau khi chuỗi hoàn tất, lưu CSV trước khi bấm benchmark lần nữa. Dùng `python tools/p32r_collect.py docs/evidence/p3-2-r/<lượt> --adb <adb.exe> --mode DUAL_2D_RECOVERY` và thêm `--planar` cho Planar. Collector mặc định nhắm `emulator-5554`. Chỉnh `--serial` nếu ADB báo ID khác.
+3. Để đo Perfetto trong một lượt riêng, chép `tools/p32r_trace.pbtxt` vào `/data/local/tmp/anxi-p32r_trace.pbtxt` bằng ADB. Chạy lệnh dưới đây trong Terminal, sau đó bấm benchmark ngay. Khi Perfetto kết thúc, kéo trace về máy và chạy `python tools/p32r_profile.py <trace> <ground-truth.csv>` với gói Perfetto Python cài riêng.
+
+   ```powershell
+   adb -s emulator-5554 shell 'cat /data/local/tmp/anxi-p32r_trace.pbtxt | perfetto -D --txt -c - -o /data/misc/perfetto-traces/anxi-p32r.perfetto-trace'
+   ```
+
+4. Dừng Gradle và screenrecord trước các lượt định lượng. Chạy lượt tắt Perfetto để kiểm tra gate. Dùng trace có Perfetto để phân tích thời gian giữ ảnh, sao chép và matching. [Kết quả P3.2-R](docs/POC_RESULTS.md#kết-quả-p32-r)

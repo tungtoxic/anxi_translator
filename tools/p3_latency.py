@@ -12,7 +12,7 @@ from p3_benchmark import FixtureTruth, distance, distribution, read_csv
 
 NANO = 1_000_000_000
 MAX_HOLD_NS = 350_000_000
-MODES = ("HOLD", "PREDICT", "VSYNC", "DUAL", "DUAL_2D")
+MODES = ("HOLD", "PREDICT", "VSYNC", "DUAL", "DUAL_2D", "DUAL_2D_RECOVERY")
 
 
 def frames_from(rows):
@@ -86,7 +86,7 @@ def read_draws(path, mode, frames):
         shown = set(filter(None, row["shown_ids"].split("|")))
         shifted = set(filter(None, row["shifted_ids"].split("|")))
         shift = (float(row.get("shift_x") or 0), float(row["shift_y"]))
-        if mode in ("DUAL", "DUAL_2D"):
+        if mode in MODES[3:]:
             for axis, component in zip(("x", "y"), shift):
                 observed = float(row.get("observed_" + axis) or 0)
                 extrapolated = float(row.get("extrapolated_" + axis) or 0)
@@ -224,7 +224,7 @@ def fast_summary(path, render, truth):
     coverage = defaultdict(int)
     reasons = defaultdict(int)
     for draw in read_csv(render):
-        if draw["mode"] not in ("DUAL", "DUAL_2D") or not truth.at("title", int(draw["draw_ns"])):
+        if draw["mode"] not in MODES[3:] or not truth.at("title", int(draw["draw_ns"])):
             continue
         reasons[draw["fusion"]] += 1
         if draw["fast_frame"]:
@@ -261,8 +261,8 @@ def main():
     args = parser.parse_args()
     if not math.isfinite(args.hz) or not 24 <= args.hz <= 240:
         parser.error("--hz must be between 24 and 240")
-    if not args.render and (args.mode in ("DUAL", "DUAL_2D") or args.fast):
-        parser.error("Modes D and E require native Canvas telemetry")
+    if not args.render and (args.mode in MODES[3:] or args.fast):
+        parser.error("Dual modes require native Canvas telemetry")
     frames = frames_from(read_csv(args.predictions))
     truth = FixtureTruth(read_csv(args.truth))
     data = {}
@@ -272,7 +272,7 @@ def main():
                           (replay(frames, truth.times["title"], mode, args.hz), 0))
         if draws:
             data[mode] = {"trace_dropped": dropped,
-                          "phases": per_phase(truth, draws, frames, args.transition_ms, mode == "DUAL_2D")}
+                          "phases": per_phase(truth, draws, frames, args.transition_ms, mode in MODES[4:])}
     report = {"measurement": "android_canvas" if args.render else "offline_replay", "modes": data}
     if args.fast:
         report["fast_motion"] = fast_summary(args.fast, args.render, truth)

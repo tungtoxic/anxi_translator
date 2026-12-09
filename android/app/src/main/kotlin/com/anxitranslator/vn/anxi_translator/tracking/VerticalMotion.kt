@@ -2,7 +2,11 @@ package com.anxitranslator.vn.anxi_translator.tracking
 
 import kotlin.math.abs
 
-internal enum class TrackingRenderMode { HOLD, PREDICT, VSYNC, DUAL, DUAL_2D }
+internal enum class TrackingRenderMode {
+    HOLD, PREDICT, VSYNC, DUAL, DUAL_2D, DUAL_2D_RECOVERY;
+
+    val isPlanar get() = this == DUAL_2D || this == DUAL_2D_RECOVERY
+}
 
 internal data class VerticalMotion(
     val referenceNanos: Long,

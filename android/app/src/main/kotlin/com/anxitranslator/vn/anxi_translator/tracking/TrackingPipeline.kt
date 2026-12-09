@@ -41,6 +41,7 @@ internal data class TrackingResult(
     val fastAnchor: FastMotionFrame? = null,
     val latestFast: FastMotionUpdate? = null,
     val movingIds: Set<String> = emptySet(),
+    val vectorFallback: PreciseVectorPrediction? = null,
 )
 
 internal class FixtureSeed(val screen: Bounds, val body: Bounds, val anchors: List<TrackAnchor>) {
@@ -88,7 +89,9 @@ internal class TrackingPipeline(context: Context, private val session: String) {
     private val thread = HandlerThread("AnxiTracking").apply { start() }
     private val worker = Handler(thread.looper)
     private val main = Handler(Looper.getMainLooper())
-    private val mailbox = AtomicReference<Input?>()
+    private val mailbox = LatestFrame<Input> { it.lease?.close() }
+    private val ownedFrames = FramePool(3)
+    private var copyScratch = ByteArray(0)
     private val latest = AtomicReference<TrackingResult?>()
     private val latestFast = AtomicReference<FastMotionUpdate?>()
     private var fastCapture: FastCaptureMotion? = null
@@ -99,10 +102,16 @@ internal class TrackingPipeline(context: Context, private val session: String) {
     private var offered = 0L
     private var replaced = 0L
     private var nextOffer = 0L
+    private var recoveryNextOffer = 0L
+    private var recoveryNextPrecise = 0L
+    private var recoveryOffered = 0L
+    private var recovery: SparseInterFrameMotion? = null
+    @Volatile private var activeRecoveryKey: MotionKey? = null
     private var tracker: VerticalTracker? = null
     private var planar: PlanarTracker? = null
     private var motion = VerticalMotionEstimator()
-    private var lastKey: Triple<Long, Long, Boolean>? = null
+    private var vectorPrediction = PreciseVectorEstimator()
+    private var lastKey: Triple<Long, Long, Int>? = null
     private var originalSaved = false
     private var overlaySampleTaken = false
     @Volatile private var drawnRevision = 0L
@@ -126,6 +135,8 @@ internal class TrackingPipeline(context: Context, private val session: String) {
         val acquired: Long, val offered: Long, val replaced: Long, val fixtureDrawIndex: Int?,
         val fastAnchor: FastMotionFrame?,
         val mode: TrackingRenderMode,
+        val lease: FramePool.Lease? = null,
+        val stream: MotionKey? = null,
     )
 
     private data class Snapshot(val name: String, val pixels: IntArray, val width: Int, val height: Int)
@@ -134,46 +145,79 @@ internal class TrackingPipeline(context: Context, private val session: String) {
     fun arrived() { captured++ }
 
     fun offer(pixels: RgbaPlane, mapper: CoordinateMapper, seed: FixtureSeed, id: Long,
-              imageNanos: Long, acquireNanos: Long) {
-        val generation = TrackingSession.generation ?: return
-        if (closed) return
+              imageNanos: Long, acquireNanos: Long): (() -> Unit)? {
+        val generation = TrackingSession.generation ?: return null
+        if (closed) return null
         val preciseDue = acquireNanos >= nextOffer
         val mode = TrackingSession.renderMode
+        val recovered = mode == TrackingRenderMode.DUAL_2D_RECOVERY
+        if (!recovered) activeRecoveryKey = null
+        val recoveryDue = recovered && acquireNanos >= recoveryNextOffer
         val fastDue = (mode == TrackingRenderMode.DUAL || mode == TrackingRenderMode.DUAL_2D) &&
             (preciseDue || acquireNanos >= nextFastOffer)
-        if (!preciseDue && !fastDue) return
+        if (if (recovered) !recoveryDue else !preciseDue && !fastDue) return null
         val safe = mapper.fixture.safeScreen
-        if (safe != seed.screen) return
+        if (safe != seed.screen) return null
         val geometry = TrackingGeometry(mapper.safeCapture, safe, seed.body)
         val fastAnchor = if (fastDue) offerFast(pixels, geometry, seed, mapper.revision, generation,
             id, imageNanos, acquireNanos, mode == TrackingRenderMode.DUAL_2D) else null
-        if (!preciseDue) return
+        if (!recovered && !preciseDue) return null
         val period = 66_666_667L
-        nextOffer = if (acquireNanos - nextOffer >= period) acquireNanos + period else nextOffer + period
+        if (!recovered) nextOffer = nextDeadline(nextOffer, acquireNanos, period)
+        else recoveryNextOffer = nextDeadline(recoveryNextOffer, acquireNanos, 33_333_333L)
         val step = GrayFrame.STEP
         val width = pixels.width / step
         val height = pixels.height / step
         val before = SystemClock.elapsedRealtimeNanos()
-        val gray = pixels.copyLuma(step)
-        val copied = SystemClock.elapsedRealtimeNanos()
-        val name = when {
-            !originalSaved -> {
-                originalSaved = true
-                "original.png"
+        val lease = if (recovered) ownedFrames.borrow(width * height) ?: return null else null
+        try {
+            val gray = trackingTrace("Anxi luma copy") {
+                if (lease == null) pixels.copyLuma(step)
+                else lease.bytes.also {
+                    if (copyScratch.size != pixels.lumaScratchBytes) copyScratch = ByteArray(pixels.lumaScratchBytes)
+                    pixels.copyLuma(step, it, copyScratch)
+                }
             }
-            !overlaySampleTaken && drawnRevision == mapper.revision -> {
-                overlaySampleTaken = true
-                "overlay-active-input.png"
+            val copied = SystemClock.elapsedRealtimeNanos()
+            val name = when {
+                !originalSaved -> {
+                    originalSaved = true
+                    "original.png"
+                }
+                !overlaySampleTaken && drawnRevision == mapper.revision -> {
+                    overlaySampleTaken = true
+                    "overlay-active-input.png"
+                }
+                else -> null
             }
-            else -> null
+            val snapshot = name?.let { Snapshot(it, pixels.copyPixels(), pixels.width, pixels.height) }
+            val stream = if (recovered) activeRecoveryKey?.takeIf {
+                it.revision == mapper.revision && it.generation == generation
+            } ?: MotionKey(session, generation, mapper.revision, ++fastStream).also { activeRecoveryKey = it }
+            else null
+            val frame = Input(generation, mapper.revision, id, imageNanos, acquireNanos,
+                geometry, seed, GrayFrame(width, height, gray),
+                snapshot, SystemClock.elapsedRealtimeNanos(), copied - before, captured,
+                if (recovered) 0 else ++offered, replaced,
+                FixtureTrace.readDrawIndex(pixels, mapper.safeCapture), fastAnchor, mode, lease, stream)
+            if (recovered) return { publishFrame(frame) }
+            publishFrame(frame)
+            return null
+        } catch (error: RuntimeException) {
+            lease?.close()
+            throw error
         }
-        val snapshot = name?.let { Snapshot(it, pixels.copyPixels(), pixels.width, pixels.height) }
-        if (mailbox.get() != null) replaced++
-        val frame = Input(generation, mapper.revision, id, imageNanos, acquireNanos,
-            geometry, seed, GrayFrame(width, height, gray),
-            snapshot, SystemClock.elapsedRealtimeNanos(), copied - before, captured, ++offered, replaced,
-            FixtureTrace.readDrawIndex(pixels, mapper.safeCapture), fastAnchor, mode)
-        mailbox.set(frame)
+    }
+
+    private fun nextDeadline(previous: Long, now: Long, period: Long) =
+        if (now - previous >= period) now + period else previous + period
+
+    private fun publishFrame(frame: Input) {
+        if (closed || frame.stream != null && frame.stream != activeRecoveryKey) {
+            frame.lease?.close()
+            return
+        }
+        if (mailbox.replace(frame.copy(replaced = replaced))) replaced++
         worker.removeCallbacks(process)
         worker.post(process)
     }
@@ -202,11 +246,18 @@ internal class TrackingPipeline(context: Context, private val session: String) {
         if (acquire >= nextFastOffer) {
             nextFastOffer = if (acquire - nextFastOffer >= period) acquire + period else nextFastOffer + period
         }
-        val frame = if (usePlanar) checkNotNull(fastPlanar).read(pixels, id, image, acquire)
+        val frame = if (usePlanar) trackingTrace("Anxi E fast match") {
+            checkNotNull(fastPlanar).read(pixels, id, image, acquire)
+        }
             else checkNotNull(fastCapture).read(pixels, id, image, acquire)
         val finished = SystemClock.elapsedRealtimeNanos()
         val update = FastMotionUpdate(frame, fastCapture?.jumpFrameId ?: 0L, finished - before,
             fastPlanar?.profileBytes ?: checkNotNull(fastCapture).profileBytes, finished)
+        publishFast(update)
+        return frame
+    }
+
+    private fun publishFast(update: FastMotionUpdate) {
         latestFast.set(update)
         main.removeCallbacks(renderFast)
         main.post(renderFast)
@@ -218,24 +269,62 @@ internal class TrackingPipeline(context: Context, private val session: String) {
             pendingFast.addLast(update)
             scheduleDrain()
         }
-        return frame
     }
 
     private val process = Runnable {
-        val input = mailbox.getAndSet(null) ?: return@Runnable
-        if (closed || input.generation != TrackingSession.generation) return@Runnable
+        val input = mailbox.take() ?: return@Runnable
+        try { processFrame(input) } finally { input.lease?.close() }
+    }
+
+    private fun processFrame(input: Input) {
+        if (closed || input.generation != TrackingSession.generation ||
+            input.stream != null && (input.stream != activeRecoveryKey ||
+                TrackingSession.renderMode != TrackingRenderMode.DUAL_2D_RECOVERY)) return
         val before = SystemClock.elapsedRealtimeNanos()
-        val usePlanar = input.mode == TrackingRenderMode.DUAL_2D
-        val key = Triple(input.generation, input.revision, usePlanar)
+        val recovered = input.stream != null
+        if (recovered && android.os.Trace.isEnabled()) {
+            android.os.Trace.setCounter("Anxi F mailbox ns", before - input.prepared)
+            android.os.Trace.setCounter("Anxi F replaced frames", input.replaced)
+        }
+        val usePlanar = input.mode.isPlanar
+        val key = Triple(input.generation, input.revision, if (recovered) 2 else if (usePlanar) 1 else 0)
         if (lastKey != key) {
             tracker = if (usePlanar) null else VerticalTracker(input.geometry, input.seed.anchors)
-            planar = if (usePlanar) PlanarTracker(input.geometry, input.seed.anchors, fast = false) else null
+            planar = if (usePlanar) PlanarTracker(input.geometry, input.seed.anchors, fast = false,
+                efficient = recovered) else null
             motion = VerticalMotionEstimator()
+            vectorPrediction = PreciseVectorEstimator()
             lastKey = key
         }
+        var fastAnchor = input.fastAnchor
+        if (input.stream != null) {
+            var estimator = recovery
+            if (estimator?.key != input.stream) {
+                estimator = SparseInterFrameMotion(input.stream, input.geometry, input.seed.anchors)
+                recovery = estimator
+                recoveryNextPrecise = 0L
+            }
+            fastAnchor = trackingTrace("Anxi F fast match") {
+                estimator.update(input.frame, input.frameId, input.imageNanos, input.acquireNanos,
+                    profile = android.os.Trace.isEnabled())
+            }
+            val finished = SystemClock.elapsedRealtimeNanos()
+            if (!closed && input.stream == activeRecoveryKey) {
+                if (android.os.Trace.isEnabled()) android.os.Trace.setCounter(
+                    "Anxi F fast publish age ns", finished - fastAnchor.referenceNanos)
+                publishFast(FastMotionUpdate(fastAnchor, 0, finished - before, estimator.bufferBytes, finished))
+            }
+            if (input.acquireNanos < recoveryNextPrecise && input.snapshot == null) return
+            recoveryNextPrecise = nextDeadline(recoveryNextPrecise, input.acquireNanos, 66_666_667L)
+        }
+        val preciseStarted = SystemClock.elapsedRealtimeNanos()
         val blocks = if (usePlanar) {
-            val positions = checkNotNull(planar).match(input.frame.width, input.frame.height,
-                input.acquireNanos, input.fastAnchor?.vector?.positions.orEmpty(), input.frame::get).positions
+            val positions = trackingTrace("Anxi planar precise match") {
+                val work = if (android.os.Trace.isEnabled()) PatchWork() else null
+                checkNotNull(planar).match(input.frame.width, input.frame.height,
+                    input.acquireNanos, fastAnchor?.vector?.preciseHints.orEmpty(), work, input.frame::get)
+                    .also { reportPatchWork("precise", work) }
+            }.positions
             input.seed.anchors.map { anchor ->
                 val found = positions[anchor.id]
                 if (found == null) TrackedBlock(anchor, TrackState.REACQUIRING, null, 0.0)
@@ -243,14 +332,18 @@ internal class TrackingPipeline(context: Context, private val session: String) {
                     else input.geometry.screenTranslation(found.cv).apply(anchor.screen), 1 - found.score)
             }
         } else checkNotNull(tracker).update(input.frame, input.acquireNanos)
+        if (recovered) recovery?.correct(blocks)
+        val fallback = if (recovered) vectorPrediction.estimate(blocks, input.imageNanos, input.acquireNanos) else null
         val movement = motion.estimate(blocks, input.imageNanos, input.acquireNanos)
         val finished = SystemClock.elapsedRealtimeNanos()
+        if (closed || input.stream != null && input.stream != activeRecoveryKey) return
         val result = TrackingResult(session, input.generation, input.revision, input.frameId,
-            input.imageNanos, input.acquireNanos, finished - before, input.prepareCost, before - input.prepared,
+            input.imageNanos, input.acquireNanos, finished - preciseStarted, input.prepareCost, before - input.prepared,
             input.fixtureDrawIndex, input.geometry, blocks,
-            input.acquired, input.offered, input.replaced, movement, renderMode = input.mode, fastAnchor = input.fastAnchor,
+            input.acquired, if (recovered) ++recoveryOffered else input.offered, input.replaced,
+            movement, renderMode = input.mode, fastAnchor = fastAnchor,
             movingIds = blocks.filter { !it.anchor.fixed && it.state == TrackState.TRACKING && it.confidence >= .80 }
-                .mapTo(mutableSetOf()) { it.anchor.id })
+                .mapTo(mutableSetOf()) { it.anchor.id }, vectorFallback = fallback)
         latest.set(result)
         main.removeCallbacks(render)
         main.post(render)
@@ -289,7 +382,9 @@ internal class TrackingPipeline(context: Context, private val session: String) {
         }
     }
 
-    private fun drainTrace() {
+    private fun drainTrace() = trackingTrace("Anxi trace write") { writeTrace() }
+
+    private fun writeTrace() {
         val (batch, dropped, fastBatch) = synchronized(pending) {
             val snapshot = Triple(pending.toList(), traceDropped, pendingFast.toList() to fastTraceDropped)
             pending.clear()
@@ -331,23 +426,27 @@ internal class TrackingPipeline(context: Context, private val session: String) {
     }
 
     fun invalidate() {
-        mailbox.set(null)
+        mailbox.clear()
+        activeRecoveryKey = null
+        recoveryNextOffer = 0
         latest.set(null)
         latestFast.set(null)
         fastCapture = null
         fastPlanar = null
-        worker.post { lastKey = null }
+        worker.post { lastKey = null; recovery = null }
     }
 
     fun close() {
         closed = true
-        mailbox.set(null)
+        mailbox.clear()
+        activeRecoveryKey = null
         latest.set(null)
         latestFast.set(null)
         main.removeCallbacks(render)
         main.removeCallbacks(renderFast)
         worker.removeCallbacks(process)
         worker.post {
+            recovery = null
             drainTrace()
             try { writer?.close() } catch (error: IOException) { reportIo(error) }
             try { drawWriter?.close() } catch (error: IOException) { reportIo(error) }
@@ -487,7 +586,7 @@ internal object TrackingSession {
             !capture.frame.fixtureReady || capture.frame.contentVisible != true) return
         val now = SystemClock.elapsedRealtimeNanos()
         if (now - value.acquireNanos > 220_000_000L) return
-        if ((value.renderMode == TrackingRenderMode.DUAL_2D) != (renderMode == TrackingRenderMode.DUAL_2D)) return
+        if ((value.renderMode.isPlanar || renderMode.isPlanar) && value.renderMode != renderMode) return
         if (rateStarted == 0L) rateStarted = now
         count++
         if (now - rateStarted >= 1_000_000_000L) {
@@ -512,6 +611,7 @@ internal object TrackingSession {
         val capture = CaptureSession.status
         val key = update.frame.key
         if ((if (update.frame.vector == null) renderMode != TrackingRenderMode.DUAL
+            else if (update.frame.vector.interFrame) renderMode != TrackingRenderMode.DUAL_2D_RECOVERY
             else renderMode != TrackingRenderMode.DUAL_2D) || generation != key.generation ||
             capture.phase != CapturePhase.ACTIVE || capture.session != key.session ||
             capture.frame.revision != key.revision || !capture.frame.fixtureReady ||
@@ -527,8 +627,11 @@ internal object TrackingSession {
 
     fun message() = mapOf(
         "state" to state,
-        "algorithm" to if (renderMode == TrackingRenderMode.DUAL_2D) "2D sparse luminance patch matching"
-            else "Vertical luminance patch matching · 2× downsample",
+        "algorithm" to when (renderMode) {
+            TrackingRenderMode.DUAL_2D_RECOVERY -> "2D sparse inter-frame motion · owned luma"
+            TrackingRenderMode.DUAL_2D -> "2D sparse luminance patch matching"
+            else -> "Vertical luminance patch matching · 2× downsample"
+        },
         "fps" to fps,
         "active" to result?.blocks.orEmpty().count { it.state == TrackState.TRACKING },
         "reacquiring" to result?.blocks.orEmpty().count { it.state == TrackState.REACQUIRING },

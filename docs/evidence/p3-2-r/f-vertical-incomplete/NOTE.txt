@@ -1,0 +1,1 @@
+Diagnostic export captured before the fixture writer closed. Excluded from gate decisions.

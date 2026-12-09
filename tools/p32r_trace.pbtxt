@@ -1,0 +1,11 @@
+buffers { size_kb: 8192 fill_policy: RING_BUFFER }
+data_sources {
+  config {
+    name: "linux.ftrace"
+    ftrace_config {
+      ftrace_events: "ftrace/print"
+      atrace_apps: "com.anxitranslator.vn.anxi_translator"
+    }
+  }
+}
+duration_ms: 20000

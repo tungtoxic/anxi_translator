@@ -1,0 +1,420 @@
+{
+  "measurement": "android_canvas",
+  "modes": {
+    "DUAL_2D_RECOVERY": {
+      "trace_dropped": 0,
+      "phases": {
+        "stationary": {
+          "canvas_draws": 34,
+          "canvas_hz": 34.78,
+          "canvas_fixed_title_px": {
+            "samples": 34,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "canvas_eligible": 136,
+          "canvas_paragraph_px": {
+            "samples": 135,
+            "p50": 0.053,
+            "p95": 63.195,
+            "max": 63.282
+          },
+          "canvas_absolute_x_px": {
+            "samples": 135,
+            "p50": 0.033,
+            "p95": 20.038,
+            "max": 20.093
+          },
+          "canvas_absolute_y_px": {
+            "samples": 135,
+            "p50": 0.045,
+            "p95": 59.934,
+            "max": 60.021
+          },
+          "canvas_bounds_px": {
+            "samples": 135,
+            "p50": 0.045,
+            "p95": 59.934,
+            "max": 60.021
+          },
+          "canvas_suspected_wrong_match": 11,
+          "image_to_canvas_ms": {
+            "samples": 34,
+            "p50": 57.504,
+            "p95": 107.349,
+            "max": 107.469
+          },
+          "capture_to_update_ms": {
+            "samples": 16,
+            "p50": 26.65,
+            "p95": 102.788,
+            "max": 102.788
+          },
+          "canvas_missing_tracking": 1,
+          "paired_fixture_to_canvas_ms": {
+            "samples": 31,
+            "p50": 107.324,
+            "p95": 155.416,
+            "max": 168.798
+          },
+          "held_fixed_title_px": {
+            "samples": 51,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "held_eligible": 204,
+          "held_paragraph_px": {
+            "samples": 200,
+            "p50": 0.053,
+            "p95": 63.273,
+            "max": 63.282
+          },
+          "held_absolute_x_px": {
+            "samples": 200,
+            "p50": 0.033,
+            "p95": 20.083,
+            "max": 20.093
+          },
+          "held_absolute_y_px": {
+            "samples": 200,
+            "p50": 0.045,
+            "p95": 60.007,
+            "max": 60.021
+          },
+          "held_bounds_px": {
+            "samples": 200,
+            "p50": 0.045,
+            "p95": 60.007,
+            "max": 60.021
+          },
+          "held_suspected_wrong_match": 28,
+          "held_missing_tracking": 4
+        },
+        "jump-x": {
+          "canvas_draws": 30,
+          "canvas_hz": 29.89,
+          "canvas_fixed_title_px": {
+            "samples": 30,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "canvas_eligible": 120,
+          "canvas_paragraph_px": {
+            "samples": 14,
+            "p50": 87.212,
+            "p95": 87.228,
+            "max": 87.228
+          },
+          "canvas_absolute_x_px": {
+            "samples": 14,
+            "p50": 87.212,
+            "p95": 87.228,
+            "max": 87.228
+          },
+          "canvas_absolute_y_px": {
+            "samples": 14,
+            "p50": 0.042,
+            "p95": 0.09,
+            "max": 0.09
+          },
+          "canvas_bounds_px": {
+            "samples": 14,
+            "p50": 87.212,
+            "p95": 87.228,
+            "max": 87.228
+          },
+          "canvas_suspected_wrong_match": 14,
+          "image_to_canvas_ms": {
+            "samples": 30,
+            "p50": 99.505,
+            "p95": 157.045,
+            "max": 181.091
+          },
+          "paired_fixture_to_canvas_ms": {
+            "samples": 30,
+            "p50": 119.478,
+            "p95": 174.525,
+            "max": 203.435
+          },
+          "capture_to_update_ms": {
+            "samples": 13,
+            "p50": 77.149,
+            "p95": 167.837,
+            "max": 167.837
+          },
+          "canvas_missing_tracking": 2,
+          "canvas_missing_reacquiring": 104,
+          "held_fixed_title_px": {
+            "samples": 59,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "held_eligible": 236,
+          "held_paragraph_px": {
+            "samples": 27,
+            "p50": 87.212,
+            "p95": 87.228,
+            "max": 87.228
+          },
+          "held_absolute_x_px": {
+            "samples": 27,
+            "p50": 87.212,
+            "p95": 87.228,
+            "max": 87.228
+          },
+          "held_absolute_y_px": {
+            "samples": 27,
+            "p50": 0.042,
+            "p95": 0.09,
+            "max": 0.09
+          },
+          "held_bounds_px": {
+            "samples": 27,
+            "p50": 87.212,
+            "p95": 87.228,
+            "max": 87.228
+          },
+          "held_suspected_wrong_match": 27,
+          "held_missing_tracking": 5,
+          "held_missing_reacquiring": 204
+        },
+        "jump-y": {
+          "canvas_draws": 27,
+          "canvas_hz": 28.59,
+          "canvas_fixed_title_px": {
+            "samples": 27,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "canvas_eligible": 108,
+          "canvas_missing_reacquiring": 108,
+          "image_to_canvas_ms": {
+            "samples": 27,
+            "p50": 110.964,
+            "p95": 153.757,
+            "max": 164.134
+          },
+          "paired_fixture_to_canvas_ms": {
+            "samples": 27,
+            "p50": 149.703,
+            "p95": 214.727,
+            "max": 227.578
+          },
+          "capture_to_update_ms": {
+            "samples": 14,
+            "p50": 83.358,
+            "p95": 113.323,
+            "max": 113.323
+          },
+          "held_fixed_title_px": {
+            "samples": 55,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "held_eligible": 220,
+          "held_missing_reacquiring": 220
+        },
+        "jump-xy": {
+          "canvas_draws": 76,
+          "canvas_hz": 38.12,
+          "canvas_fixed_title_px": {
+            "samples": 76,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "canvas_eligible": 304,
+          "canvas_missing_reacquiring": 12,
+          "image_to_canvas_ms": {
+            "samples": 76,
+            "p50": 57.959,
+            "p95": 110.761,
+            "max": 120.191
+          },
+          "paired_fixture_to_canvas_ms": {
+            "samples": 76,
+            "p50": 99.593,
+            "p95": 164.951,
+            "max": 169.961
+          },
+          "capture_to_update_ms": {
+            "samples": 32,
+            "p50": 25.306,
+            "p95": 83.611,
+            "max": 90.317
+          },
+          "canvas_paragraph_px": {
+            "samples": 292,
+            "p50": 0.053,
+            "p95": 0.096,
+            "max": 0.096
+          },
+          "canvas_absolute_x_px": {
+            "samples": 292,
+            "p50": 0.028,
+            "p95": 0.043,
+            "max": 0.043
+          },
+          "canvas_absolute_y_px": {
+            "samples": 292,
+            "p50": 0.042,
+            "p95": 0.09,
+            "max": 0.09
+          },
+          "canvas_bounds_px": {
+            "samples": 292,
+            "p50": 0.043,
+            "p95": 0.09,
+            "max": 0.09
+          },
+          "held_fixed_title_px": {
+            "samples": 116,
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "held_eligible": 464,
+          "held_missing_reacquiring": 28,
+          "held_paragraph_px": {
+            "samples": 436,
+            "p50": 0.053,
+            "p95": 0.096,
+            "max": 0.096
+          },
+          "held_absolute_x_px": {
+            "samples": 436,
+            "p50": 0.028,
+            "p95": 0.043,
+            "max": 0.043
+          },
+          "held_absolute_y_px": {
+            "samples": 436,
+            "p50": 0.042,
+            "p95": 0.09,
+            "max": 0.09
+          },
+          "held_bounds_px": {
+            "samples": 436,
+            "p50": 0.043,
+            "p95": 0.09,
+            "max": 0.09
+          }
+        }
+      }
+    }
+  },
+  "fast_motion": {
+    "phases": {
+      "stationary": {
+        "count": 30,
+        "hz": 29.54,
+        "cost_ms": {
+          "samples": 30,
+          "p50": 1.726,
+          "p95": 6.045,
+          "max": 7.688
+        },
+        "interval_ms": {
+          "samples": 30,
+          "p50": 33.458,
+          "p95": 57.936,
+          "max": 74.891
+        },
+        "profile_bytes": 650500,
+        "skipped_acquired": 22,
+        "status": {
+          "AMBIGUOUS": 1,
+          "MATCHED": 29
+        },
+        "trace_dropped": 0
+      },
+      "jump-x": {
+        "count": 21,
+        "hz": 21.84,
+        "cost_ms": {
+          "samples": 21,
+          "p50": 2.064,
+          "p95": 12.272,
+          "max": 13.815
+        },
+        "interval_ms": {
+          "samples": 21,
+          "p50": 34.13,
+          "p95": 90.747,
+          "max": 135.054
+        },
+        "profile_bytes": 650500,
+        "skipped_acquired": 25,
+        "status": {
+          "AMBIGUOUS": 1,
+          "GAP": 1,
+          "MATCHED": 19
+        },
+        "trace_dropped": 0
+      },
+      "jump-y": {
+        "count": 24,
+        "hz": 23.9,
+        "cost_ms": {
+          "samples": 24,
+          "p50": 2.333,
+          "p95": 13.272,
+          "max": 27.227
+        },
+        "interval_ms": {
+          "samples": 24,
+          "p50": 35.395,
+          "p95": 80.12,
+          "max": 93.071
+        },
+        "profile_bytes": 650500,
+        "skipped_acquired": 21,
+        "status": {
+          "MATCHED": 24
+        },
+        "trace_dropped": 0
+      },
+      "jump-xy": {
+        "count": 58,
+        "hz": 29.67,
+        "cost_ms": {
+          "samples": 58,
+          "p50": 1.354,
+          "p95": 2.798,
+          "max": 6.016
+        },
+        "interval_ms": {
+          "samples": 58,
+          "p50": 33.342,
+          "p95": 48.745,
+          "max": 58.699
+        },
+        "profile_bytes": 650500,
+        "skipped_acquired": 51,
+        "status": {
+          "AMBIGUOUS": 1,
+          "MATCHED": 57
+        },
+        "trace_dropped": 0
+      }
+    },
+    "references": {
+      "referenced": 167,
+      "found": 167
+    },
+    "fusion_reasons": {
+      "FAST_2D": 105,
+      "REBASE_AMBIGUOUS": 4,
+      "REBASE_MATCHED": 1,
+      "NO_COMMON_SUPPORT": 54,
+      "FAST_STALE": 1,
+      "REBASE_GAP": 2
+    }
+  }
+}

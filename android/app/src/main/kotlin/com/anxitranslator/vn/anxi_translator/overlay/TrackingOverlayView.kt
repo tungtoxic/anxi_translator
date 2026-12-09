@@ -51,6 +51,7 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
         val result = frame ?: return
         val motion = update.frame
         if ((if (motion.vector == null) result.renderMode != TrackingRenderMode.DUAL
+            else if (motion.vector.interFrame) result.renderMode != TrackingRenderMode.DUAL_2D_RECOVERY
             else result.renderMode != TrackingRenderMode.DUAL_2D) || motion.key.session != result.session ||
             motion.key.generation != result.generation || motion.key.revision != result.revision) return
         val previous = fast?.frame
@@ -72,15 +73,19 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
         val fused = if (mode == TrackingRenderMode.DUAL) fuseVerticalMotion(result.fastAnchor,
             fast?.frame, now, result.motion, result.movingIds, fast?.jumpFrameId ?: 0L, result.frameId) else null
         val motion = fused?.prediction ?: result.motion
-        val planar = if (mode == TrackingRenderMode.DUAL_2D) fusePlanarMotion(result.fastAnchor,
-            fast?.frame, result.geometry, result.frameId, now, refreshPeriod, result.movingIds) else null
+        val planar = if (mode.isPlanar) {
+            val fusion = fusePlanarMotion(result.fastAnchor, fast?.frame, result.geometry,
+                result.frameId, now, refreshPeriod, result.movingIds)
+            if (fusion.supported.isEmpty()) result.vectorFallback?.applyTo(fusion, now, refreshPeriod) ?: fusion
+            else fusion
+        } else null
         if (firstForResult) heldOffset = motion.offsetAt(now, refreshPeriod)
         val shift = when (mode) {
             TrackingRenderMode.HOLD -> 0.0
             TrackingRenderMode.PREDICT -> heldOffset
             TrackingRenderMode.VSYNC -> motion.offsetAt(now, refreshPeriod)
             TrackingRenderMode.DUAL -> motion.offsetAt(now, refreshPeriod)
-            TrackingRenderMode.DUAL_2D -> planar?.extrapolated?.y ?: 0.0
+            TrackingRenderMode.DUAL_2D, TrackingRenderMode.DUAL_2D_RECOVERY -> planar?.extrapolated?.y ?: 0.0
         }
         val observedY = planar?.observed?.y ?: fused?.observed ?: 0.0
         val appliedShift = planar?.shift ?: Translation(0.0, shift + observedY)

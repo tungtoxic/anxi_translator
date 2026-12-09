@@ -1,0 +1,147 @@
+Downloading https://commondatastorage.googleapis.com/perfetto-luci-artifacts/v59.1/windows-amd64/trace_processor_shell.exe
+{
+  "Anxi E fast candidates 0": {
+    "samples": 39,
+    "p50": 1172.0,
+    "p95": 1172.0,
+    "max": 1172.0
+  },
+  "Anxi E fast candidates 1": {
+    "samples": 39,
+    "p50": 842.0,
+    "p95": 1684.0,
+    "max": 1684.0
+  },
+  "Anxi E fast candidates 2": {
+    "samples": 39,
+    "p50": 82.0,
+    "p95": 164.0,
+    "max": 164.0
+  },
+  "Anxi E fast match ms": {
+    "samples": 40,
+    "p50": 16.062,
+    "p95": 26.752,
+    "max": 30.844
+  },
+  "Anxi E fast samples 0": {
+    "samples": 39,
+    "p50": 46144.0,
+    "p95": 56533.0,
+    "max": 56601.0
+  },
+  "Anxi E fast samples 1": {
+    "samples": 39,
+    "p50": 0.0,
+    "p95": 21280.0,
+    "max": 26480.0
+  },
+  "Anxi E fast samples 2": {
+    "samples": 39,
+    "p50": 5248.0,
+    "p95": 10496.0,
+    "max": 10496.0
+  },
+  "Anxi E fast score array bytes": {
+    "samples": 39,
+    "p50": 16624.0,
+    "p95": 24000.0,
+    "max": 24000.0
+  },
+  "Anxi E fast template samples": {
+    "samples": 39,
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+  },
+  "Anxi acquire image ms": {
+    "samples": 51,
+    "p50": 0.028,
+    "p95": 0.582,
+    "max": 1.962
+  },
+  "Anxi capture callback ms": {
+    "samples": 51,
+    "p50": 23.406,
+    "p95": 41.48,
+    "max": 74.043
+  },
+  "Anxi image age ns": {
+    "samples": 51,
+    "p50": 5181327.0,
+    "p95": 16400540.0,
+    "max": 18402324.0
+  },
+  "Anxi image held ms": {
+    "samples": 51,
+    "p50": 23.264,
+    "p95": 41.439,
+    "max": 74.011
+  },
+  "Anxi luma copy ms": {
+    "samples": 18,
+    "p50": 2.587,
+    "p95": 10.631,
+    "max": 10.631
+  },
+  "Anxi planar precise match ms": {
+    "samples": 18,
+    "p50": 11.609,
+    "p95": 34.412,
+    "max": 34.412
+  },
+  "Anxi precise candidates 0": {
+    "samples": 18,
+    "p50": 793.0,
+    "p95": 1365.0,
+    "max": 1365.0
+  },
+  "Anxi precise candidates 1": {
+    "samples": 18,
+    "p50": 2026.0,
+    "p95": 4056.0,
+    "max": 4056.0
+  },
+  "Anxi precise candidates 2": {
+    "samples": 18,
+    "p50": 290.0,
+    "p95": 580.0,
+    "max": 580.0
+  },
+  "Anxi precise samples 0": {
+    "samples": 18,
+    "p50": 2630.0,
+    "p95": 33890.0,
+    "max": 33890.0
+  },
+  "Anxi precise samples 1": {
+    "samples": 18,
+    "p50": 3510.0,
+    "p95": 118098.0,
+    "max": 118098.0
+  },
+  "Anxi precise samples 2": {
+    "samples": 18,
+    "p50": 32480.0,
+    "p95": 64960.0,
+    "max": 64960.0
+  },
+  "Anxi precise score array bytes": {
+    "samples": 18,
+    "p50": 24688.0,
+    "p95": 47808.0,
+    "max": 47808.0
+  },
+  "Anxi precise template samples": {
+    "samples": 18,
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+  },
+  "Anxi trace write ms": {
+    "samples": 5,
+    "p50": 1.647,
+    "p95": 2.384,
+    "max": 2.384
+  }
+}

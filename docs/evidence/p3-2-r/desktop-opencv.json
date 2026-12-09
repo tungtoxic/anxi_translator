@@ -1,0 +1,99 @@
+{
+  "opencv": "4.12.0",
+  "cv_shape": [
+    530,
+    370
+  ],
+  "threads": 1,
+  "stationary": {
+    "screen_error_px": {
+      "samples": 38,
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "estimate_ms": {
+      "samples": 38,
+      "p50": 6.74,
+      "p95": 15.334,
+      "max": 38.788
+    },
+    "invalid": 0,
+    "pairs": 38
+  },
+  "horizontal": {
+    "screen_error_px": {
+      "samples": 38,
+      "p50": 0.021,
+      "p95": 0.129,
+      "max": 0.129
+    },
+    "estimate_ms": {
+      "samples": 38,
+      "p50": 6.04,
+      "p95": 7.532,
+      "max": 9.104
+    },
+    "invalid": 0,
+    "pairs": 38
+  },
+  "vertical": {
+    "screen_error_px": {
+      "samples": 38,
+      "p50": 0.022,
+      "p95": 0.1,
+      "max": 0.103
+    },
+    "estimate_ms": {
+      "samples": 38,
+      "p50": 5.988,
+      "p95": 6.677,
+      "max": 6.721
+    },
+    "invalid": 0,
+    "pairs": 38
+  },
+  "diagonal": {
+    "screen_error_px": {
+      "samples": 38,
+      "p50": 0.095,
+      "p95": 0.262,
+      "max": 0.271
+    },
+    "estimate_ms": {
+      "samples": 38,
+      "p50": 6.328,
+      "p95": 6.964,
+      "max": 7.123
+    },
+    "invalid": 0,
+    "pairs": 38
+  },
+  "reversal": {
+    "screen_error_px": {
+      "samples": 38,
+      "p50": 0.033,
+      "p95": 0.157,
+      "max": 0.158
+    },
+    "estimate_ms": {
+      "samples": 38,
+      "p50": 6.227,
+      "p95": 8.02,
+      "max": 8.148
+    },
+    "invalid": 0,
+    "pairs": 38
+  },
+  "low_texture": {
+    "screen_error_px": {},
+    "estimate_ms": {
+      "samples": 38,
+      "p50": 3.501,
+      "p95": 4.499,
+      "max": 4.621
+    },
+    "invalid": 38,
+    "pairs": 38
+  }
+}

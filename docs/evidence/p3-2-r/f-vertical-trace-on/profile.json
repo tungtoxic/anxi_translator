@@ -1,0 +1,128 @@
+{
+  "Anxi F fast candidates": {
+    "samples": 36,
+    "p50": 3264.0,
+    "p95": 6600.0,
+    "max": 6700.0
+  },
+  "Anxi F fast match ms": {
+    "samples": 36,
+    "p50": 1.192,
+    "p95": 2.424,
+    "max": 3.019
+  },
+  "Anxi F fast publish age ns": {
+    "samples": 36,
+    "p50": 10111087.0,
+    "p95": 27802224.0,
+    "max": 32709325.0
+  },
+  "Anxi F fast samples": {
+    "samples": 36,
+    "p50": 29376.0,
+    "p95": 59400.0,
+    "max": 60300.0
+  },
+  "Anxi F mailbox ns": {
+    "samples": 36,
+    "p50": 232922.0,
+    "p95": 4892436.0,
+    "max": 5511798.0
+  },
+  "Anxi F replaced frames": {
+    "samples": 36,
+    "p50": 7.0,
+    "p95": 7.0,
+    "max": 7.0
+  },
+  "Anxi acquire image ms": {
+    "samples": 71,
+    "p50": 0.049,
+    "p95": 2.123,
+    "max": 4.259
+  },
+  "Anxi capture callback ms": {
+    "samples": 71,
+    "p50": 6.291,
+    "p95": 25.511,
+    "max": 33.661
+  },
+  "Anxi image age ns": {
+    "samples": 70,
+    "p50": 699130.0,
+    "p95": 8707773.0,
+    "max": 15849722.0
+  },
+  "Anxi image held ms": {
+    "samples": 70,
+    "p50": 5.773,
+    "p95": 25.443,
+    "max": 33.623
+  },
+  "Anxi luma copy ms": {
+    "samples": 36,
+    "p50": 1.925,
+    "p95": 6.882,
+    "max": 10.141
+  },
+  "Anxi planar precise match ms": {
+    "samples": 18,
+    "p50": 5.517,
+    "p95": 16.207,
+    "max": 16.207
+  },
+  "Anxi precise candidates 0": {
+    "samples": 19,
+    "p50": 213.0,
+    "p95": 217.0,
+    "max": 217.0
+  },
+  "Anxi precise candidates 1": {
+    "samples": 19,
+    "p50": 2026.0,
+    "p95": 4084.0,
+    "max": 4084.0
+  },
+  "Anxi precise candidates 2": {
+    "samples": 19,
+    "p50": 292.0,
+    "p95": 589.0,
+    "max": 589.0
+  },
+  "Anxi precise samples 0": {
+    "samples": 19,
+    "p50": 12656.0,
+    "p95": 18768.0,
+    "max": 18768.0
+  },
+  "Anxi precise samples 1": {
+    "samples": 19,
+    "p50": 855.0,
+    "p95": 24537.0,
+    "max": 24537.0
+  },
+  "Anxi precise samples 2": {
+    "samples": 19,
+    "p50": 6983.0,
+    "p95": 14526.0,
+    "max": 14526.0
+  },
+  "Anxi precise score array bytes": {
+    "samples": 19,
+    "p50": 1568.0,
+    "p95": 1568.0,
+    "max": 1568.0
+  },
+  "Anxi precise template samples": {
+    "samples": 19,
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+  },
+  "Anxi trace write ms": {
+    "samples": 4,
+    "p50": 1.491,
+    "p95": 1.89,
+    "max": 1.89
+  }
+}

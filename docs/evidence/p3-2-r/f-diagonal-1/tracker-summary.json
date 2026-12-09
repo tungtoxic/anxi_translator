@@ -1,0 +1,535 @@
+{
+  "stationary": {
+    "seconds_between_first_and_last_sample": 1.915,
+    "capture_acquired_hz": 56.92,
+    "tracking_offered_hz": 15.14,
+    "tracking_reported_hz": 15.14,
+    "mailbox_replaced": 0,
+    "acquired_skipped_before_offer": 80,
+    "frames": 30,
+    "visible_paragraph_samples": 120,
+    "shown_visible_paragraph_samples": 120,
+    "expected_paragraph_samples_at_least_40_pct_visible": 120,
+    "shown_expected_paragraph_samples": 120,
+    "tracked_expected_paragraph_samples": 120,
+    "title_shown": 30,
+    "offscreen_shown": 0,
+    "expected_paragraph_samples_reacquiring": 0,
+    "expected_paragraph_samples_lost": 0,
+    "expected_paragraph_samples_uninitialized": 0,
+    "expected_paragraph_errors_over_12_px": 0,
+    "suspected_wrong_paragraph_match_over_60_px": 0,
+    "paragraph_position_at_capture_px": {
+      "samples": 120,
+      "p50": 0.053,
+      "p95": 0.096,
+      "max": 0.096
+    },
+    "paragraph_position_at_exact_fixture_frame_px": {
+      "samples": 120,
+      "p50": 0.053,
+      "p95": 0.096,
+      "max": 0.096
+    },
+    "fixture_draw_to_capture_timestamp_ms": {
+      "samples": 120,
+      "p50": 43.847,
+      "p95": 64.18,
+      "max": 82.257
+    },
+    "observed_reentry_to_known_render_update_ms": {},
+    "paragraph_position_at_canvas_draw_px": {
+      "samples": 116,
+      "p50": 0.053,
+      "p95": 0.096,
+      "max": 0.685
+    },
+    "fixed_title_position_at_capture_px": {
+      "samples": 30,
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "luma_prepare_ms": {
+      "samples": 30,
+      "p50": 1.757,
+      "p95": 7.172,
+      "max": 7.646
+    },
+    "tracking_mailbox_ms": {
+      "samples": 30,
+      "p50": 0.342,
+      "p95": 6.266,
+      "max": 15.172
+    },
+    "tracker_processing_ms": {
+      "samples": 30,
+      "p50": 0.369,
+      "p95": 0.984,
+      "max": 5.115
+    },
+    "capture_to_update_ms": {
+      "samples": 30,
+      "p50": 26.148,
+      "p95": 54.553,
+      "max": 58.937
+    },
+    "capture_to_canvas_draw_ms": {
+      "samples": 30,
+      "p50": 41.966,
+      "p95": 69.443,
+      "max": 74.357
+    },
+    "capture_to_acquire_ms": {
+      "samples": 30,
+      "p50": 1.488,
+      "p95": 12.24,
+      "max": 13.762
+    }
+  },
+  "slow": {
+    "seconds_between_first_and_last_sample": 2.934,
+    "capture_acquired_hz": 55.55,
+    "tracking_offered_hz": 15.0,
+    "tracking_reported_hz": 15.0,
+    "mailbox_replaced": 0,
+    "acquired_skipped_before_offer": 119,
+    "frames": 45,
+    "visible_paragraph_samples": 180,
+    "shown_visible_paragraph_samples": 167,
+    "expected_paragraph_samples_at_least_40_pct_visible": 172,
+    "shown_expected_paragraph_samples": 167,
+    "tracked_expected_paragraph_samples": 167,
+    "title_shown": 45,
+    "offscreen_shown": 0,
+    "expected_paragraph_samples_reacquiring": 5,
+    "expected_paragraph_samples_lost": 0,
+    "expected_paragraph_samples_uninitialized": 0,
+    "expected_paragraph_errors_over_12_px": 0,
+    "suspected_wrong_paragraph_match_over_60_px": 0,
+    "paragraph_position_at_capture_px": {
+      "samples": 167,
+      "p50": 4.021,
+      "p95": 6.4,
+      "max": 7.648
+    },
+    "paragraph_position_at_exact_fixture_frame_px": {
+      "samples": 167,
+      "p50": 0.52,
+      "p95": 1.386,
+      "max": 1.763
+    },
+    "fixture_draw_to_capture_timestamp_ms": {
+      "samples": 167,
+      "p50": 41.995,
+      "p95": 68.901,
+      "max": 84.758
+    },
+    "observed_reentry_to_known_render_update_ms": {},
+    "paragraph_position_at_canvas_draw_px": {
+      "samples": 165,
+      "p50": 7.306,
+      "p95": 11.928,
+      "max": 15.961
+    },
+    "fixed_title_position_at_capture_px": {
+      "samples": 45,
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "luma_prepare_ms": {
+      "samples": 45,
+      "p50": 1.858,
+      "p95": 10.621,
+      "max": 16.225
+    },
+    "tracking_mailbox_ms": {
+      "samples": 45,
+      "p50": 0.315,
+      "p95": 7.439,
+      "max": 17.369
+    },
+    "tracker_processing_ms": {
+      "samples": 45,
+      "p50": 3.367,
+      "p95": 12.494,
+      "max": 22.981
+    },
+    "capture_to_update_ms": {
+      "samples": 45,
+      "p50": 29.6,
+      "p95": 57.752,
+      "max": 96.168
+    },
+    "capture_to_canvas_draw_ms": {
+      "samples": 45,
+      "p50": 41.179,
+      "p95": 64.358,
+      "max": 112.787
+    },
+    "capture_to_acquire_ms": {
+      "samples": 45,
+      "p50": 1.623,
+      "p95": 9.945,
+      "max": 12.118
+    }
+  },
+  "moderate": {
+    "seconds_between_first_and_last_sample": 1.144,
+    "capture_acquired_hz": 53.31,
+    "tracking_offered_hz": 14.86,
+    "tracking_reported_hz": 14.86,
+    "mailbox_replaced": 0,
+    "acquired_skipped_before_offer": 44,
+    "frames": 18,
+    "visible_paragraph_samples": 43,
+    "shown_visible_paragraph_samples": 20,
+    "expected_paragraph_samples_at_least_40_pct_visible": 21,
+    "shown_expected_paragraph_samples": 20,
+    "tracked_expected_paragraph_samples": 20,
+    "title_shown": 18,
+    "offscreen_shown": 0,
+    "expected_paragraph_samples_reacquiring": 1,
+    "expected_paragraph_samples_lost": 0,
+    "expected_paragraph_samples_uninitialized": 0,
+    "expected_paragraph_errors_over_12_px": 15,
+    "suspected_wrong_paragraph_match_over_60_px": 0,
+    "paragraph_position_at_capture_px": {
+      "samples": 20,
+      "p50": 13.652,
+      "p95": 24.435,
+      "max": 25.899
+    },
+    "paragraph_position_at_exact_fixture_frame_px": {
+      "samples": 20,
+      "p50": 1.097,
+      "p95": 1.335,
+      "max": 1.662
+    },
+    "fixture_draw_to_capture_timestamp_ms": {
+      "samples": 20,
+      "p50": 43.138,
+      "p95": 74.353,
+      "max": 82.705
+    },
+    "observed_reentry_to_known_render_update_ms": {},
+    "paragraph_position_at_canvas_draw_px": {
+      "samples": 20,
+      "p50": 27.359,
+      "p95": 36.977,
+      "max": 37.631
+    },
+    "fixed_title_position_at_capture_px": {
+      "samples": 18,
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "luma_prepare_ms": {
+      "samples": 18,
+      "p50": 1.78,
+      "p95": 3.116,
+      "max": 3.116
+    },
+    "tracking_mailbox_ms": {
+      "samples": 18,
+      "p50": 0.337,
+      "p95": 4.629,
+      "max": 4.629
+    },
+    "tracker_processing_ms": {
+      "samples": 18,
+      "p50": 7.386,
+      "p95": 18.974,
+      "max": 18.974
+    },
+    "capture_to_update_ms": {
+      "samples": 18,
+      "p50": 30.318,
+      "p95": 61.259,
+      "max": 61.259
+    },
+    "capture_to_canvas_draw_ms": {
+      "samples": 18,
+      "p50": 42.885,
+      "p95": 72.772,
+      "max": 72.772
+    },
+    "capture_to_acquire_ms": {
+      "samples": 18,
+      "p50": 1.217,
+      "p95": 10.602,
+      "max": 10.602
+    }
+  },
+  "abrupt-stop": {
+    "seconds_between_first_and_last_sample": 0.466,
+    "capture_acquired_hz": 60.1,
+    "tracking_offered_hz": 15.02,
+    "tracking_reported_hz": 15.02,
+    "mailbox_replaced": 0,
+    "acquired_skipped_before_offer": 21,
+    "frames": 8,
+    "visible_paragraph_samples": 8,
+    "shown_visible_paragraph_samples": 8,
+    "expected_paragraph_samples_at_least_40_pct_visible": 8,
+    "shown_expected_paragraph_samples": 8,
+    "tracked_expected_paragraph_samples": 8,
+    "title_shown": 8,
+    "offscreen_shown": 0,
+    "expected_paragraph_samples_reacquiring": 0,
+    "expected_paragraph_samples_lost": 0,
+    "expected_paragraph_samples_uninitialized": 0,
+    "expected_paragraph_errors_over_12_px": 0,
+    "suspected_wrong_paragraph_match_over_60_px": 0,
+    "paragraph_position_at_capture_px": {
+      "samples": 8,
+      "p50": 1.395,
+      "p95": 10.105,
+      "max": 10.105
+    },
+    "paragraph_position_at_exact_fixture_frame_px": {
+      "samples": 8,
+      "p50": 1.395,
+      "p95": 1.395,
+      "max": 1.395
+    },
+    "fixture_draw_to_capture_timestamp_ms": {
+      "samples": 8,
+      "p50": 40.53,
+      "p95": 48.202,
+      "max": 48.202
+    },
+    "observed_reentry_to_known_render_update_ms": {},
+    "paragraph_position_at_canvas_draw_px": {
+      "samples": 8,
+      "p50": 1.395,
+      "p95": 10.105,
+      "max": 10.105
+    },
+    "fixed_title_position_at_capture_px": {
+      "samples": 8,
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "luma_prepare_ms": {
+      "samples": 8,
+      "p50": 1.779,
+      "p95": 2.51,
+      "max": 2.51
+    },
+    "tracking_mailbox_ms": {
+      "samples": 8,
+      "p50": 0.29,
+      "p95": 0.472,
+      "max": 0.472
+    },
+    "tracker_processing_ms": {
+      "samples": 8,
+      "p50": 5.456,
+      "p95": 17.121,
+      "max": 17.121
+    },
+    "capture_to_update_ms": {
+      "samples": 8,
+      "p50": 20.369,
+      "p95": 42.135,
+      "max": 42.135
+    },
+    "capture_to_canvas_draw_ms": {
+      "samples": 8,
+      "p50": 27.012,
+      "p95": 58.486,
+      "max": 58.486
+    },
+    "capture_to_acquire_ms": {
+      "samples": 8,
+      "p50": 1.443,
+      "p95": 2.434,
+      "max": 2.434
+    }
+  },
+  "reverse": {
+    "seconds_between_first_and_last_sample": 3.268,
+    "capture_acquired_hz": 55.99,
+    "tracking_offered_hz": 14.99,
+    "tracking_reported_hz": 14.99,
+    "mailbox_replaced": 0,
+    "acquired_skipped_before_offer": 134,
+    "frames": 50,
+    "visible_paragraph_samples": 153,
+    "shown_visible_paragraph_samples": 104,
+    "expected_paragraph_samples_at_least_40_pct_visible": 114,
+    "shown_expected_paragraph_samples": 104,
+    "tracked_expected_paragraph_samples": 106,
+    "title_shown": 50,
+    "offscreen_shown": 0,
+    "expected_paragraph_samples_reacquiring": 8,
+    "expected_paragraph_samples_lost": 0,
+    "expected_paragraph_samples_uninitialized": 0,
+    "expected_paragraph_errors_over_12_px": 3,
+    "suspected_wrong_paragraph_match_over_60_px": 0,
+    "paragraph_position_at_capture_px": {
+      "samples": 104,
+      "p50": 8.391,
+      "p95": 11.2,
+      "max": 15.186
+    },
+    "paragraph_position_at_exact_fixture_frame_px": {
+      "samples": 106,
+      "p50": 0.685,
+      "p95": 1.638,
+      "max": 4.001
+    },
+    "fixture_draw_to_capture_timestamp_ms": {
+      "samples": 106,
+      "p50": 41.856,
+      "p95": 53.172,
+      "max": 82.428
+    },
+    "observed_reentry_to_known_render_update_ms": {
+      "samples": 3,
+      "p50": 118.359,
+      "p95": 335.824,
+      "max": 335.824
+    },
+    "paragraph_position_at_canvas_draw_px": {
+      "samples": 104,
+      "p50": 16.737,
+      "p95": 21.488,
+      "max": 27.032
+    },
+    "fixed_title_position_at_capture_px": {
+      "samples": 50,
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "luma_prepare_ms": {
+      "samples": 50,
+      "p50": 1.752,
+      "p95": 6.332,
+      "max": 16.121
+    },
+    "tracking_mailbox_ms": {
+      "samples": 50,
+      "p50": 0.263,
+      "p95": 4.482,
+      "max": 6.7
+    },
+    "tracker_processing_ms": {
+      "samples": 50,
+      "p50": 7.969,
+      "p95": 15.607,
+      "max": 21.76
+    },
+    "capture_to_update_ms": {
+      "samples": 50,
+      "p50": 29.647,
+      "p95": 47.423,
+      "max": 61.068
+    },
+    "capture_to_canvas_draw_ms": {
+      "samples": 50,
+      "p50": 42.81,
+      "p95": 60.325,
+      "max": 76.944
+    },
+    "capture_to_acquire_ms": {
+      "samples": 50,
+      "p50": 1.187,
+      "p95": 9.635,
+      "max": 12.967
+    }
+  },
+  "final-stop": {
+    "seconds_between_first_and_last_sample": 1.936,
+    "capture_acquired_hz": 59.92,
+    "tracking_offered_hz": 14.98,
+    "tracking_reported_hz": 14.98,
+    "mailbox_replaced": 0,
+    "acquired_skipped_before_offer": 87,
+    "frames": 30,
+    "visible_paragraph_samples": 120,
+    "shown_visible_paragraph_samples": 120,
+    "expected_paragraph_samples_at_least_40_pct_visible": 120,
+    "shown_expected_paragraph_samples": 120,
+    "tracked_expected_paragraph_samples": 120,
+    "title_shown": 30,
+    "offscreen_shown": 0,
+    "expected_paragraph_samples_reacquiring": 0,
+    "expected_paragraph_samples_lost": 0,
+    "expected_paragraph_samples_uninitialized": 0,
+    "expected_paragraph_errors_over_12_px": 0,
+    "suspected_wrong_paragraph_match_over_60_px": 0,
+    "paragraph_position_at_capture_px": {
+      "samples": 120,
+      "p50": 0.053,
+      "p95": 0.096,
+      "max": 2.827
+    },
+    "paragraph_position_at_exact_fixture_frame_px": {
+      "samples": 120,
+      "p50": 0.053,
+      "p95": 0.096,
+      "max": 0.467
+    },
+    "fixture_draw_to_capture_timestamp_ms": {
+      "samples": 120,
+      "p50": 40.578,
+      "p95": 45.121,
+      "max": 45.407
+    },
+    "observed_reentry_to_known_render_update_ms": {},
+    "paragraph_position_at_canvas_draw_px": {
+      "samples": 116,
+      "p50": 0.053,
+      "p95": 0.096,
+      "max": 2.827
+    },
+    "fixed_title_position_at_capture_px": {
+      "samples": 30,
+      "p50": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "luma_prepare_ms": {
+      "samples": 30,
+      "p50": 1.725,
+      "p95": 5.671,
+      "max": 7.144
+    },
+    "tracking_mailbox_ms": {
+      "samples": 30,
+      "p50": 0.254,
+      "p95": 0.42,
+      "max": 0.444
+    },
+    "tracker_processing_ms": {
+      "samples": 30,
+      "p50": 0.355,
+      "p95": 0.84,
+      "max": 2.188
+    },
+    "capture_to_update_ms": {
+      "samples": 30,
+      "p50": 13.409,
+      "p95": 28.579,
+      "max": 29.285
+    },
+    "capture_to_canvas_draw_ms": {
+      "samples": 30,
+      "p50": 26.096,
+      "p95": 44.108,
+      "max": 44.584
+    },
+    "capture_to_acquire_ms": {
+      "samples": 30,
+      "p50": 0.901,
+      "p95": 7.329,
+      "max": 7.706
+    }
+  }
+}

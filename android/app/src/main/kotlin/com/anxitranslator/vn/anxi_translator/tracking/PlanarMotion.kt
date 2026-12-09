@@ -9,6 +9,8 @@ internal data class VectorObservation(
     val velocity: Translation,
     val support: Set<String>,
     val invalidatedAt: Map<String, Long>,
+    val preciseHints: Map<String, PatchPosition> = positions,
+    val interFrame: Boolean = false,
 )
 
 internal class FastPlanarMotion(
@@ -21,9 +23,11 @@ internal class FastPlanarMotion(
     val profileBytes = anchors.count { !it.fixed } * 64 * 3 * Int.SIZE_BYTES
 
     fun read(plane: RgbaPlane, id: Long, image: Long, acquire: Long): FastMotionFrame {
-        val sample = tracker.match(plane.width / GrayFrame.STEP, plane.height / GrayFrame.STEP, acquire) { x, y ->
+        val work = if (android.os.Trace.isEnabled()) PatchWork() else null
+        val sample = tracker.match(plane.width / GrayFrame.STEP, plane.height / GrayFrame.STEP, acquire, work = work) { x, y ->
             plane.green(x * GrayFrame.STEP, y * GrayFrame.STEP)
         }
+        reportPatchWork("E fast", work)
         return accumulator.observe(sample, id, image, acquire)
     }
 }
@@ -77,6 +81,53 @@ internal data class VectorFusion(
     val animate: Boolean = false,
 ) {
     val shift get() = observed + extrapolated
+}
+
+internal data class PreciseVectorPrediction(
+    val reference: Long, val imageClock: Boolean, val velocity: Translation, val ids: Set<String>,
+) {
+    fun applyTo(fusion: VectorFusion, now: Long, refreshPeriod: Long): VectorFusion {
+        val age = now - reference
+        if (age !in 0L..105_000_000L || velocity == Translation.ZERO) return fusion
+        val support = ids - fusion.hidden
+        if (support.isEmpty()) return fusion
+        val duration = (age + if (imageClock) 2 * refreshPeriod else 0).coerceAtMost(105_000_000L)
+        val shift = (velocity * (duration / 1e9)).bounded(36.0)
+        return fusion.copy(extrapolated = shift, supported = support, reason = "PRECISE_2D_" + fusion.reason,
+            animate = duration < 105_000_000L && shift.length < 36.0)
+    }
+}
+
+internal class PreciseVectorEstimator {
+    private var positions = emptyMap<String, Translation>()
+    private var lastReference = 0L
+    private var lastClock = false
+    private var lastVelocity = Translation.ZERO
+
+    fun estimate(blocks: List<TrackedBlock>, image: Long, acquire: Long): PreciseVectorPrediction {
+        val imageClock = image > 0 && acquire - image in -2_000_000L..150_000_000L
+        val reference = if (imageClock) minOf(image, acquire) else acquire
+        val duration = reference - lastReference
+        val now = blocks.mapNotNull { block ->
+            val bounds = block.screen
+            if (block.anchor.fixed || bounds == null || block.confidence < .8) null
+            else block.anchor.id to Translation(bounds.left, bounds.top)
+        }.toMap()
+        val shifts = if (imageClock == lastClock && duration in 30_000_000L..135_000_000L) {
+            now.mapNotNull { (id, location) -> positions[id]?.let { id to location - it } }
+        } else emptyList()
+        val median = medianTranslation(shifts.map { it.second })
+        val inliers = if (median == null) emptyList() else shifts.filter { (_, v) -> (v - median).length <= 4 }
+        val rate = if (inliers.size >= 2 && inliers.size * 2 > shifts.size)
+            checkNotNull(median) * (1e9 / duration) else Translation.ZERO
+        val reversal = lastVelocity.x * rate.x + lastVelocity.y * rate.y < 0
+        val velocity = if (reversal || rate.length !in 24.0..800.0) Translation.ZERO else rate
+        positions = now
+        lastReference = reference
+        lastClock = imageClock
+        lastVelocity = velocity
+        return PreciseVectorPrediction(reference, imageClock, velocity, inliers.mapTo(mutableSetOf()) { it.first })
+    }
 }
 
 internal fun fusePlanarMotion(

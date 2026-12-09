@@ -20,7 +20,9 @@ import android.view.WindowManager
 import com.anxitranslator.vn.anxi_translator.overlay.OverlaySession
 import com.anxitranslator.vn.anxi_translator.tracking.FixtureSeed
 import com.anxitranslator.vn.anxi_translator.tracking.TrackingPipeline
+import com.anxitranslator.vn.anxi_translator.tracking.TrackingRenderMode
 import com.anxitranslator.vn.anxi_translator.tracking.TrackingSession
+import com.anxitranslator.vn.anxi_translator.tracking.trackingTrace
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class CaptureEngine(
@@ -183,53 +185,66 @@ internal class CaptureEngine(
         }
     }
 
-    private fun readLatest(source: ImageReader) {
+    private fun readLatest(source: ImageReader) = trackingTrace("Anxi capture callback") {
+        readLatestFrame(source)
+    }
+
+    private fun readLatestFrame(source: ImageReader) {
         if (closing.get() || source !== reader || failureReported) return
         try {
-            source.acquireLatestImage()?.use { image ->
-                val now = SystemClock.elapsedRealtime()
-                val rotation = physicalDisplay().rotation * 90
-                if (rotation != status.rotationDegrees) {
-                    status = status.copy(rotationDegrees = rotation)
-                    invalidateGeometry()
-                }
-                val plane = image.planes.firstOrNull() ?: return
-                val pixels = RgbaPlane(plane.buffer, image.width, image.height, plane.pixelStride, plane.rowStride)
-                sampleFrames++
-                tracking?.arrived()
-                if (windowStartedAt == 0L) windowStartedAt = now
-                val interval = now - windowStartedAt
-                status = status.copy(id = status.id + 1, timestamp = SystemClock.elapsedRealtimeNanos(),
-                    pixelStride = plane.pixelStride, rowStride = plane.rowStride)
-                if (interval >= 1000) {
-                    status = status.copy(framesPerSecond = sampleFrames * 1000.0 / interval)
-                    sampleFrames = 0
-                    windowStartedAt = now
-                }
-                val geometry = fixture?.takeIf { now - fixtureSeenAt < 1500 && it.rotation * 90 == rotation }
-                if (now - lastProbeAt >= 150) {
-                    lastProbeAt = now
-                    val before = status.fixtureReady
-                    probe = if (status.contentVisible == true && geometry != null) {
-                        FixtureProbe.sample(pixels, geometry, status.revision)
-                    } else null
+            val acquiredImage = trackingTrace("Anxi acquire image") { source.acquireLatestImage() }
+            val acquiredNanos = SystemClock.elapsedRealtimeNanos()
+            val publishOwnedFrame = trackingTrace("Anxi image held") {
+                acquiredImage?.use { image ->
+                    if (android.os.Trace.isEnabled()) android.os.Trace.setCounter(
+                        "Anxi image age ns", acquiredNanos - image.timestamp)
+                    val now = SystemClock.elapsedRealtime()
+                    val rotation = physicalDisplay().rotation * 90
+                    if (rotation != status.rotationDegrees) {
+                        status = status.copy(rotationDegrees = rotation)
+                        invalidateGeometry()
+                    }
+                    val plane = image.planes.firstOrNull() ?: return
+                    val pixels = RgbaPlane(plane.buffer, image.width, image.height, plane.pixelStride, plane.rowStride)
+                    sampleFrames++
+                    tracking?.arrived()
+                    if (windowStartedAt == 0L) windowStartedAt = now
+                    val interval = now - windowStartedAt
+                    status = status.copy(id = status.id + 1, timestamp = SystemClock.elapsedRealtimeNanos(),
+                        pixelStride = plane.pixelStride, rowStride = plane.rowStride)
+                    if (interval >= 1000) {
+                        status = status.copy(framesPerSecond = sampleFrames * 1000.0 / interval)
+                        sampleFrames = 0
+                        windowStartedAt = now
+                    }
+                    val geometry = fixture?.takeIf { now - fixtureSeenAt < 1500 && it.rotation * 90 == rotation }
+                    if (now - lastProbeAt >= 150) {
+                        lastProbeAt = now
+                        val before = status.fixtureReady
+                        probe = if (status.contentVisible == true && geometry != null) {
+                            FixtureProbe.sample(pixels, geometry, status.revision)
+                        } else null
 
-                    // Even if full-display capture includes the distinctive overlay marker, keep the
-                    // preview visible on the identified fixture so the capture failure is observable.
-                    status = status.copy(fixtureReady = probe != null)
-                    publish(force = before != status.fixtureReady)
-                    if (burst != null) collectEvidence(pixels, image.timestamp)
-                }
-                val frameProbe = probe
-                val anchors = seed
-                if (TrackingSession.generation != null && status.contentVisible == true &&
-                    frameProbe != null && !frameProbe.overlayPresent && anchors != null &&
-                    anchors.screen == frameProbe.mapper.fixture.safeScreen &&
-                    FixtureProbe.hasFixtureMarkers(pixels, frameProbe.mapper)) {
-                    val pipeline = tracking ?: TrackingPipeline(context, session).also { tracking = it }
-                    pipeline.offer(pixels, frameProbe.mapper, anchors, status.id, image.timestamp, status.timestamp)
+                        // Even if full-display capture includes the distinctive overlay marker, keep the
+                        // preview visible on the identified fixture so the capture failure is observable.
+                        status = status.copy(fixtureReady = probe != null)
+                        publish(force = before != status.fixtureReady)
+                        if (burst != null) collectEvidence(pixels, image.timestamp)
+                    }
+                    val frameProbe = probe
+                    val anchors = seed
+                    if (TrackingSession.generation != null && status.contentVisible == true &&
+                        frameProbe != null && !frameProbe.overlayPresent && anchors != null &&
+                        anchors.screen == frameProbe.mapper.fixture.safeScreen &&
+                        FixtureProbe.hasFixtureMarkers(pixels, frameProbe.mapper)) {
+                        val pipeline = tracking ?: TrackingPipeline(context, session).also { tracking = it }
+                        pipeline.offer(pixels, frameProbe.mapper, anchors, status.id, image.timestamp,
+                            if (TrackingSession.renderMode == TrackingRenderMode.DUAL_2D_RECOVERY)
+                                acquiredNanos else status.timestamp)
+                    } else null
                 }
             }
+            publishOwnedFrame?.invoke()
             val pending = burst
             if (pending != null && pending.complete) {
                 burst = null
