@@ -19,6 +19,7 @@ import com.anxitranslator.vn.anxi_translator.MainActivity
 import com.anxitranslator.vn.anxi_translator.capture.CaptureSession
 import com.anxitranslator.vn.anxi_translator.tracking.TrackingResult
 import com.anxitranslator.vn.anxi_translator.tracking.TrackingDraw
+import com.anxitranslator.vn.anxi_translator.tracking.FastMotionUpdate
 
 internal class OverlayService : Service() {
     private var controller: OverlayController? = null
@@ -125,6 +126,10 @@ internal class OverlayService : Service() {
         } catch (error: RuntimeException) {
             failWindowOperation(error)
         }
+    }
+
+    fun updateTrackingMotion(update: FastMotionUpdate) {
+        controller?.updateTrackingMotion(update)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

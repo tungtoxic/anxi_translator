@@ -10,9 +10,12 @@ import android.text.TextPaint
 import android.view.View
 import com.anxitranslator.vn.anxi_translator.capture.Bounds
 import com.anxitranslator.vn.anxi_translator.capture.FixtureProbe
+import com.anxitranslator.vn.anxi_translator.tracking.FastMotionStatus
+import com.anxitranslator.vn.anxi_translator.tracking.FastMotionUpdate
 import com.anxitranslator.vn.anxi_translator.tracking.TrackingDraw
 import com.anxitranslator.vn.anxi_translator.tracking.TrackingRenderMode
 import com.anxitranslator.vn.anxi_translator.tracking.TrackingResult
+import com.anxitranslator.vn.anxi_translator.tracking.fuseVerticalMotion
 import com.anxitranslator.vn.anxi_translator.tracking.overlap
 import kotlin.math.floor
 
@@ -29,13 +32,30 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
     private var callback: ((TrackingDraw) -> Unit)? = null
     private var firstForResult = false
     private var heldOffset = 0.0
+    private var fast: FastMotionUpdate? = null
 
     fun submit(result: TrackingResult, roi: Bounds?, drawn: ((TrackingDraw) -> Unit)?) {
         reportUndrawn()
         callback = drawn
         this.roi = roi
         frame = result
+        if (result.renderMode != TrackingRenderMode.DUAL) fast = null
+        else result.latestFast?.let(::updateMotion)
         firstForResult = true
+        invalidate()
+    }
+
+    fun updateMotion(update: FastMotionUpdate) {
+        val result = frame ?: return
+        val motion = update.frame
+        if (result.renderMode != TrackingRenderMode.DUAL || motion.key.session != result.session ||
+            motion.key.generation != result.generation || motion.key.revision != result.revision) return
+        val previous = fast?.frame
+        if (previous != null && motion.frameId <= previous.frameId) return
+        fast = update
+        if (previous?.status == FastMotionStatus.MATCHED && motion.status == FastMotionStatus.MATCHED &&
+            previous.key == motion.key && previous.epoch == motion.epoch && previous.cumulative == motion.cumulative &&
+            previous.speed == 0.0 && motion.speed == 0.0) return
         invalidate()
     }
 
@@ -46,13 +66,17 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
         val mode = result.renderMode
         val refreshHz = display?.refreshRate?.takeIf { it in 24f..240f } ?: 60f
         val refreshPeriod = (1_000_000_000.0 / refreshHz).toLong()
-        val motion = result.motion
+        val fused = if (mode == TrackingRenderMode.DUAL) fuseVerticalMotion(result.fastAnchor,
+            fast?.frame, now, result.motion, result.movingIds, fast?.jumpFrameId ?: 0L, result.frameId) else null
+        val motion = fused?.prediction ?: result.motion
         if (firstForResult) heldOffset = motion.offsetAt(now, refreshPeriod)
         val shift = when (mode) {
             TrackingRenderMode.HOLD -> 0.0
             TrackingRenderMode.PREDICT -> heldOffset
             TrackingRenderMode.VSYNC -> motion.offsetAt(now, refreshPeriod)
+            TrackingRenderMode.DUAL -> motion.offsetAt(now, refreshPeriod)
         }
+        val appliedShift = shift + (fused?.observed ?: 0.0)
         val clip = result.geometry.screen.overlap(window)?.let { safe ->
             roi?.let { safe.overlap(it) } ?: safe.takeIf { roi == null }
         }
@@ -63,8 +87,9 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
             canvas.translate(-window.left.toFloat(), -window.top.toFloat())
             for (block in result.blocks) {
                 val raw = block.screen ?: continue
-                val moves = shift != 0.0 && block.anchor.id in motion.supportedIds
-                val bounds = if (moves) raw.copy(top = raw.top + shift, bottom = raw.bottom + shift) else raw
+                if (fused?.hideMoving == true && !block.anchor.fixed) continue
+                val moves = appliedShift != 0.0 && block.anchor.id in motion.supportedIds
+                val bounds = if (moves) raw.copy(top = raw.top + appliedShift, bottom = raw.bottom + appliedShift) else raw
                 val viewport = if (block.anchor.fixed) clip else clip.overlap(result.geometry.body) ?: continue
                 val visible = bounds.overlap(viewport) ?: continue
                 val padding = 6f * resources.displayMetrics.density
@@ -91,9 +116,11 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
             }
             canvas.restore()
         }
-        callback?.invoke(TrackingDraw(shown, now, shift, firstForResult, shifted, mode))
+        callback?.invoke(TrackingDraw(shown, now, appliedShift, firstForResult, shifted, mode,
+            fused?.fast, fused?.observed ?: 0.0, shift, fused?.reason.orEmpty()))
         firstForResult = false
-        if (mode == TrackingRenderMode.VSYNC && isAttachedToWindow && clip != null &&
+        if ((mode == TrackingRenderMode.VSYNC || mode == TrackingRenderMode.DUAL) &&
+            isAttachedToWindow && clip != null &&
             motion.canAdvance(now, refreshPeriod)) {
             postInvalidateOnAnimation()
         }
@@ -103,6 +130,7 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
         reportUndrawn()
         callback = null
         frame = null
+        fast = null
         super.onDetachedFromWindow()
     }
 

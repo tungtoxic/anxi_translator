@@ -79,3 +79,16 @@ PoC dùng vị trí neo và bản dịch mẫu của fixture. Mỗi phiên mới
    ```
 
    Dùng `HOLD`, `PREDICT` hoặc `VSYNC` cho A, B và C. Kết quả không có `--render` là replay offline. Xem kết quả gate trong [POC_RESULTS.md](docs/POC_RESULTS.md#kết-quả-p31-r--bù-trễ-chuyển-động-dọc).
+
+## Đo tracking hai nhịp P3.1-R2
+
+Trong **Visual Tracking P3**, nút chế độ đi qua A, B, C, D. **C** dùng dự đoán từ matcher 15 Hz. **D** thêm ước lượng dịch chuyển dọc 30 Hz trên cùng pipeline capture. Để so sánh, dùng cùng hai APK và phiên chia sẻ **Anxi P3 Novel**, chạy **Benchmark P3** và **Variable P3** lần lượt ở C và D. Chép CSV sau mỗi lượt vì fixture ghi lại ground truth vào cùng một file. Đợi ít nhất 12 giây cho chuỗi chuẩn và 9 giây cho chuỗi biến tốc.
+
+Ngoài ba CSV của P3.1-R, chép `fast-motion.csv` từ thư mục phiên của app Anxi. Cột `shift_y` trong `render.csv` là độ dịch tổng mà Canvas dùng cho các ID trong `shifted_ids`. Các cột `observed_y` và `extrapolated_y` ghi hai thành phần trên mỗi lần vẽ của D. Báo cáo luôn giữ toàn bộ pha 320 px/s. Tùy chọn `--transition-ms 200` thêm thống kê chẩn đoán theo 200 ms đầu từ mẫu Canvas đầu tiên.
+
+```powershell
+adb exec-out run-as com.anxitranslator.vn.anxi_translator cat files/p3-evidence/<session>/fast-motion.csv > fast-motion.csv
+python tools/p3_latency.py ground-truth.csv predictions.csv --render render.csv --fast fast-motion.csv --mode DUAL --transition-ms 200
+```
+
+Đối với C, chạy `--mode VSYNC` và bỏ `--fast`. Giữ cùng độ phân giải, alpha và trạng thái máy. Đo khi Gradle và screenrecord đã dừng. [Kết quả P3.1-R2](docs/POC_RESULTS.md#kết-quả-p31-r2--tracking-dọc-hai-nhịp)

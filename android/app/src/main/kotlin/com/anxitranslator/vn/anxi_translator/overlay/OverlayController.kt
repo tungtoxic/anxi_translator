@@ -18,6 +18,7 @@ import com.anxitranslator.vn.anxi_translator.capture.CaptureSession
 import com.anxitranslator.vn.anxi_translator.capture.EvidenceOverlay
 import com.anxitranslator.vn.anxi_translator.tracking.TrackingResult
 import com.anxitranslator.vn.anxi_translator.tracking.TrackingDraw
+import com.anxitranslator.vn.anxi_translator.tracking.FastMotionUpdate
 
 internal class OverlayController(
     service: Context,
@@ -96,6 +97,12 @@ internal class OverlayController(
     }
 
     private fun inlineOpacity() = minOf(0.62f, OverlaySession.state.maxAlpha * 0.95f)
+
+    fun updateTrackingMotion(update: FastMotionUpdate) {
+        if (captureVisible == true && captureRevision == update.frame.key.revision) {
+            (inline?.view as? TrackingOverlayView)?.updateMotion(update)
+        }
+    }
 
     fun toggleInline() = setDisplay(if (mode == Display.INLINE) Display.NONE else Display.INLINE)
 

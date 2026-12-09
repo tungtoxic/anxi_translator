@@ -85,6 +85,8 @@ internal class RgbaPlane(
         return (255 shl 24) or (r shl 16) or (g shl 8) or b
     }
 
+    fun green(x: Int, y: Int): Int = bytes.get(offset + y * rowStride + x * pixelStride + 1).toInt() and 255
+
     fun copyLuma(step: Int): ByteArray {
         val columns = width / step
         val rows = height / step

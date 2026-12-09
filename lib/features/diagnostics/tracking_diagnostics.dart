@@ -43,6 +43,7 @@ class TrackingDiagnostics extends StatelessWidget {
           child: Text(switch (tracking.renderMode) {
             'PREDICT' => 'B · Dự đoán theo frame',
             'VSYNC' => 'C · Dự đoán theo nhịp màn hình',
+            'DUAL' => 'D · Tracking dọc hai nhịp',
             _ => 'A · Giữ vị trí theo frame',
           }),
         ),

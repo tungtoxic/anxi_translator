@@ -12,7 +12,7 @@ from p3_benchmark import FixtureTruth, distance, distribution, read_csv
 
 NANO = 1_000_000_000
 MAX_HOLD_NS = 350_000_000
-MODES = ("HOLD", "PREDICT", "VSYNC")
+MODES = ("HOLD", "PREDICT", "VSYNC", "DUAL")
 
 
 def frames_from(rows):
@@ -85,15 +85,20 @@ def read_draws(path, mode, frames):
             continue
         shown = set(filter(None, row["shown_ids"].split("|")))
         shifted = set(filter(None, row["shifted_ids"].split("|")))
+        if mode == "DUAL" and not math.isclose(float(row["shift_y"]),
+                float(row["observed_y"]) + float(row["extrapolated_y"]), abs_tol=1e-6):
+            raise ValueError("Recorded Canvas offset differs from motion components")
         draws.append((int(row["draw_ns"]), key, shown, shifted, float(row["shift_y"])))
     return sorted(draws), dropped
 
 
-def per_phase(truth, draws, frames):
+def per_phase(truth, draws, frames, transition_ms=None):
     draw_times = [row[0] for row in draws]
     totals = defaultdict(lambda: defaultdict(list))
     phase_start = {}
     recovery_samples = defaultdict(list)
+    first_moderate_draw = next((draw[0] for draw in draws
+        if (actual := truth.at("title", draw[0])) and actual["phase"] == "moderate"), None)
     for row in truth.rows["title"]:
         phase_start.setdefault(row["phase"], int(row["truth_ns"]))
 
@@ -133,6 +138,9 @@ def per_phase(truth, draws, frames):
                 stats[category + "_fixed_title_px"].append(error)
                 continue
             stats[category + "_paragraph_px"].append(error)
+            if transition_ms is not None and category == "canvas" and phase == "moderate":
+                is_transition = now - first_moderate_draw < transition_ms * 1_000_000
+                stats["canvas_transition_px" if is_transition else "canvas_after_transition_px"].append(error)
             within_gate += error <= 12
             if error > 60:
                 stats[category + "_suspected_wrong_match"].append(1)
@@ -185,25 +193,68 @@ def per_phase(truth, draws, frames):
     return output
 
 
+def fast_summary(path, render, truth):
+    rows = read_csv(path)
+    by_key = {(r["session"], r["generation"], r["revision"], r["frame"]): r for r in rows}
+    phases = defaultdict(list)
+    for row in rows:
+        if observed := truth.at("title", int(row["reference_ns"])):
+            phases[observed["phase"]].append(row)
+    coverage = defaultdict(int)
+    reasons = defaultdict(int)
+    for draw in read_csv(render):
+        if draw["mode"] != "DUAL" or not truth.at("title", int(draw["draw_ns"])):
+            continue
+        reasons[draw["fusion"]] += 1
+        if draw["fast_frame"]:
+            key = draw["session"], draw["generation"], draw["revision"], draw["fast_frame"]
+            coverage["referenced"] += 1
+            coverage["found"] += key in by_key
+    output = {}
+    for phase, values in phases.items():
+        intervals = [(int(r["interval_ns"])) / 1e6 for r in values if int(r["interval_ns"]) > 0]
+        elapsed = (int(values[-1]["reference_ns"]) - int(values[0]["reference_ns"])) / NANO
+        output[phase] = {
+            "count": len(values),
+            "hz": round((len(values) - 1) / elapsed, 2) if elapsed > 0 else None,
+            "cost_ms": distribution([int(r["cost_ns"]) / 1e6 for r in values]),
+            "interval_ms": distribution(intervals),
+            "profile_bytes": max(int(r["profile_bytes"]) for r in values),
+            "skipped_acquired": sum(int(r["skipped_acquired"]) for r in values),
+            "status": {status: sum(r["status"] == status for r in values)
+                       for status in sorted({r["status"] for r in values})},
+            "trace_dropped": max(int(r["trace_dropped"]) for r in values),
+        }
+    return {"phases": output, "references": dict(coverage), "fusion_reasons": dict(reasons)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("truth", type=Path)
     parser.add_argument("predictions", type=Path)
     parser.add_argument("--render", type=Path, help="Native render.csv. Omit to run offline replay.")
+    parser.add_argument("--fast", type=Path, help="Native fast-motion.csv for Mode D.")
     parser.add_argument("--mode", choices=MODES)
     parser.add_argument("--hz", type=float, default=60, help="Refresh rate used only by replay.")
+    parser.add_argument("--transition-ms", type=int, help="Split first Canvas samples for diagnosis only.")
     args = parser.parse_args()
     if not math.isfinite(args.hz) or not 24 <= args.hz <= 240:
         parser.error("--hz must be between 24 and 240")
+    if not args.render and (args.mode == "DUAL" or args.fast):
+        parser.error("Mode D requires native Canvas telemetry")
     frames = frames_from(read_csv(args.predictions))
     truth = FixtureTruth(read_csv(args.truth))
     data = {}
-    for mode in (args.mode,) if args.mode else MODES:
+    modes = (args.mode,) if args.mode else (MODES if args.render else MODES[:-1])
+    for mode in modes:
         draws, dropped = (read_draws(args.render, mode, frames) if args.render else
                           (replay(frames, truth.times["title"], mode, args.hz), 0))
         if draws:
-            data[mode] = {"trace_dropped": dropped, "phases": per_phase(truth, draws, frames)}
-    print(json.dumps({"measurement": "android_canvas" if args.render else "offline_replay", "modes": data}, indent=2))
+            data[mode] = {"trace_dropped": dropped, "phases": per_phase(truth, draws, frames, args.transition_ms)}
+    report = {"measurement": "android_canvas" if args.render else "offline_replay", "modes": data}
+    if args.fast:
+        report["fast_motion"] = fast_summary(args.fast, args.render, truth)
+    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":
