@@ -1,0 +1,1 @@
+Before rotation revision=2; after restoring portrait revision=10; session=32211cca-7fe6-46f0-9a6d-64a061aa06d6

@@ -1,0 +1,8 @@
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection:
+null
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  (nothing)
+Anxi overlays: 0
+Anxi virtual-display matches: 0
+Anxi tracking/projection threads: 0

@@ -1,0 +1,39 @@
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection:
+Projection:
+    packageName: com.anxitranslator.vn.anxi_translator
+    uid: 10231
+    userHandle: UserHandle{0}
+    type: TYPE_SCREEN_CAPTURE
+    started: 495447
+    privileged: false
+    granted SAW: false
+    granted SAO: false
+    mIsRecordingOverlay: false
+    displayId of the mirror display: 3
+    displayId of the display to mirror: 0
+    taskId to mirror: 13
+    mSession: ContentRecordingSession { taskId = 13, recordingOwnerUid = 10231, virtualDisplayId = 3, contentToRecord = RECORD_CONTENT_TASK, displayToRecord = -1, tokenToRecord = RemoteToken{a3d3aa2 Task{a2e2245 #13 type=standard A=10232:com.anxitranslator.vn.overlayfixture.novel}}, lowestExcludedLayer = null, waitingForConsent = false, targetUid = 10232 }
+
+  * ServiceRecord{5725fa2 u0 com.anxitranslator.vn.anxi_translator/.capture.CaptureService c:com.anxitranslator.vn.anxi_translator}
+    isForeground=true foregroundId=170 types=0x00000020 foregroundNoti=Notification(channel=capture_poc shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|FOREGROUND_SERVICE color=0x00000000 actions=1 vis=PRIVATE template=null)
+  * ServiceRecord{77d91d8 u0 com.anxitranslator.vn.anxi_translator/.overlay.OverlayService c:com.anxitranslator.vn.anxi_translator}
+    isForeground=true foregroundId=101 types=0x40000000 foregroundNoti=Notification(channel=overlay_poc shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|FOREGROUND_SERVICE color=0x00000000 actions=1 vis=PRIVATE template=null)
+>   Window #7 Window{2e9df67 u0 Anxi P1 Tracking}:
+      mDisplayId=0 mSession=Session{9682628 9425:u0a10231} mClient=android.os.BinderProxy@63f5726
+      mOwnerUid=10231 showForAllUsers=false package=com.anxitranslator.vn.anxi_translator appop=SYSTEM_ALERT_WINDOW
+>     mAttrs={(0,132)(1080x2205) gr=TOP LEFT CENTER sim={adjust=pan} ty=APPLICATION_OVERLAY fmt=TRANSLUCENT alpha=0.62
+        fl=NOT_FOCUSABLE NOT_TOUCHABLE NOT_TOUCH_MODAL LAYOUT_IN_SCREEN HARDWARE_ACCELERATED
+        pfl=FIT_INSETS_CONTROLLED
+        bhv=DEFAULT
+>     WindowStateAnimator{9929ddc Anxi P1 Tracking}:
+>       mSurface=Surface(name=VRI-Anxi P1 Tracking#352)/@0xce80eac
+        Surface: shown=true      mDrawState=HAS_DRAWN       mLastHidden=false
+        mEnterAnimationPending=false
+>       mShownAlpha=0.62 mAlpha=0.62 mLastAlpha=0.62
+      isOnScreen=true
+      isVisible=true
+      keepClearAreas: restricted=[], unrestricted=[]
+           TOTAL PSS:   180886            TOTAL RSS:   299664       TOTAL SWAP PSS:       32
+ 9425 u0_a231      20   0  22G 348M 186M S 46.4   2.2   0:35.33 com.anxitranslator.vn.anxi_translator
+ 9344 u0_a232      10 -10  14G 156M 101M S 25.0   0.9   0:16.16 com.anxitranslator.vn.overlayfixture
