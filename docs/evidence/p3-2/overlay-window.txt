@@ -1,0 +1,57 @@
+  Window #7 Window{58c4dc2 u0 Anxi P1 Tracking}:
+    mDisplayId=0 mSession=Session{5973441 3895:u0a10231} mClient=android.os.BinderProxy@5656a0d
+    mOwnerUid=10231 showForAllUsers=false package=com.anxitranslator.vn.anxi_translator appop=SYSTEM_ALERT_WINDOW
+    mAttrs={(0,132)(1080x2205) gr=TOP LEFT CENTER sim={adjust=pan} ty=APPLICATION_OVERLAY fmt=TRANSLUCENT alpha=0.62
+      fl=NOT_FOCUSABLE NOT_TOUCHABLE NOT_TOUCH_MODAL LAYOUT_IN_SCREEN HARDWARE_ACCELERATED
+      pfl=FIT_INSETS_CONTROLLED
+      bhv=DEFAULT
+      frameRateBoostOnTouch=true
+      dvrrWindowFrameRateHint=true}
+    Requested w=1080 h=2205 mLayoutSeq=323
+    mBaseLayer=111000 mSubLayer=0    mToken=WindowToken{27a67d3 type=2038 android.os.BinderProxy@f95b26d}
+    mViewVisibility=0x0 mHaveFrame=true mObscured=false
+    mGivenContentInsets=[0,0][0,0] mGivenVisibleInsets=[0,0][0,0]
+    mFullConfiguration={1.0 310mcc260mnc [en_US] ldltr sw411dp w411dp h914dp 420dpi nrml long compactNeeded port finger qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1080, 2400) mAppBounds=Rect(0, 0 - 1080, 2400) mMaxBounds=Rect(0, 0 - 1080, 2400) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.3 s.38 fontWeightAdjustment=0}
+    mLastReportedConfiguration={1.0 310mcc260mnc [en_US] ldltr sw411dp w411dp h914dp 420dpi nrml long compactNeeded port finger qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1080, 2400) mAppBounds=Rect(0, 0 - 1080, 2400) mMaxBounds=Rect(0, 0 - 1080, 2400) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.3 s.38 fontWeightAdjustment=0}
+    mHasSurface=true isReadyForDisplay()=true mWindowRemovalAllowed=false
+    Frames: parent=[0,0][1080,2400] display=[0,132][1080,2400] frame=[0,132][1080,2337] last=[0,132][1080,2337] insetsChanged=false
+     surface=[0,0][0,0]
+    WindowStateAnimator{c5971b7 Anxi P1 Tracking}:
+    WindowStateAnimator{c5971b7 Anxi P1 Tracking}:
+      mSurface=Surface(name=VRI-Anxi P1 Tracking#384)/@0xd7cfe4b
+      Surface: shown=true      mDrawState=HAS_DRAWN       mLastHidden=false
+      mEnterAnimationPending=false
+      mShownAlpha=0.62 mAlpha=0.62 mLastAlpha=0.62
+    isOnScreen=true
+    isVisible=true
+    keepClearAreas: restricted=[], unrestricted=[]
+    mExclusionRects=[]
+    mPrepareSyncSeqId=0
+    mBufferSeqId=0
+  Window #8 Window{2bbb4e9 u0 ShellDropTarget}:
+    mDisplayId=0 mSession=Session{5b94556 1037:u0a10195} mClient=android.os.BinderProxy@9f8e970
+    mOwnerUid=10195 showForAllUsers=true package=com.android.systemui appop=SYSTEM_ALERT_WINDOW
+    mAttrs={(0,0)(fillxfill) sim={adjust=pan} layoutInDisplayCutoutMode=always ty=APPLICATION_OVERLAY fmt=TRANSLUCENT
+      fl=NOT_FOCUSABLE HARDWARE_ACCELERATED
+      pfl=SHOW_FOR_ALL_USERS NO_MOVE_ANIMATION FIT_INSETS_CONTROLLED INTERCEPT_GLOBAL_DRAG_AND_DROP
+      bhv=DEFAULT
+      frameRateBoostOnTouch=true
+      mSurface=Surface(name=VRI-Anxi P1 Tracking#384)/@0xd7cfe4b
+      Surface: shown=true      mDrawState=HAS_DRAWN       mLastHidden=false
+      mEnterAnimationPending=false
+      mShownAlpha=0.62 mAlpha=0.62 mLastAlpha=0.62
+    isOnScreen=true
+    isVisible=true
+    keepClearAreas: restricted=[], unrestricted=[]
+    mExclusionRects=[]
+    mPrepareSyncSeqId=0
+    mBufferSeqId=0
+  Window #8 Window{2bbb4e9 u0 ShellDropTarget}:
+    mDisplayId=0 mSession=Session{5b94556 1037:u0a10195} mClient=android.os.BinderProxy@9f8e970
+    mOwnerUid=10195 showForAllUsers=true package=com.android.systemui appop=SYSTEM_ALERT_WINDOW
+    mAttrs={(0,0)(fillxfill) sim={adjust=pan} layoutInDisplayCutoutMode=always ty=APPLICATION_OVERLAY fmt=TRANSLUCENT
+      fl=NOT_FOCUSABLE HARDWARE_ACCELERATED
+      pfl=SHOW_FOR_ALL_USERS NO_MOVE_ANIMATION FIT_INSETS_CONTROLLED INTERCEPT_GLOBAL_DRAG_AND_DROP
+      bhv=DEFAULT
+      frameRateBoostOnTouch=true
+      dvrrWindowFrameRateHint=true}

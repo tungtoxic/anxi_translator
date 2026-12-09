@@ -1,0 +1,56 @@
+{
+  "d-vertical-1": {
+    "potential_other_block_at_canvas": 0
+  },
+  "e-diagonal-1": {
+    "potential_other_block_at_canvas": 0
+  },
+  "e-diagonal-2": {
+    "potential_other_block_at_canvas": 0
+  },
+  "e-diagonal-3": {
+    "potential_other_block_at_canvas": 0
+  },
+  "e-horizontal-1": {
+    "potential_other_block_at_canvas": 0
+  },
+  "e-horizontal-2": {
+    "potential_other_block_at_canvas": 0
+  },
+  "e-horizontal-3": {
+    "potential_other_block_at_canvas": 0
+  },
+  "e-planar-jumps": {
+    "potential_other_block_at_canvas": 0,
+    "jump-x": {
+      "stale_samples": 8,
+      "last_stale_ms": 16.798,
+      "first_correct_ms": null
+    },
+    "jump-y": {
+      "stale_samples": 0,
+      "last_stale_ms": null,
+      "first_correct_ms": null
+    },
+    "jump-xy": {
+      "stale_samples": 0,
+      "last_stale_ms": null,
+      "first_correct_ms": 353.839
+    }
+  },
+  "e-planar-variable-1": {
+    "potential_other_block_at_canvas": 0
+  },
+  "e-planar-variable-2": {
+    "potential_other_block_at_canvas": 0
+  },
+  "e-vertical-1": {
+    "potential_other_block_at_canvas": 0
+  },
+  "e-vertical-2": {
+    "potential_other_block_at_canvas": 0
+  },
+  "e-vertical-3": {
+    "potential_other_block_at_canvas": 0
+  }
+}

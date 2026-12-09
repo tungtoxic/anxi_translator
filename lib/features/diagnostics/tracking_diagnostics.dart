@@ -44,6 +44,7 @@ class TrackingDiagnostics extends StatelessWidget {
             'PREDICT' => 'B · Dự đoán theo frame',
             'VSYNC' => 'C · Dự đoán theo nhịp màn hình',
             'DUAL' => 'D · Tracking dọc hai nhịp',
+            'DUAL_2D' => 'E · Tracking hai trục',
             _ => 'A · Giữ vị trí theo frame',
           }),
         ),

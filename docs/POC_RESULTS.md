@@ -312,3 +312,72 @@ Cấu hình AVD 4 vCPU, 4096 MB. Android 17 x86_64 báo MemTotal 4.006.168 KiB v
 - ROI và viewport PASS khi cuộn tay. Sau thao tác kéo xuyên chữ Việt và kéo ngược, fixture tăng bộ đếm 0→2, các đoạn ra khỏi viewport biến mất và trở lại bên trong ROI. Window báo `NOT_TOUCHABLE`, alpha 0,62. Ảnh capture sạch trong phiên (xuất khi bắt đầu lượt C) có 0 pixel marker magenta, màn hình D có 480. Các lượt D chạy qua cùng cổng kiểm tra capture sạch. Dừng từ AX trả projection về `null` và còn 0 service, window, virtual display hoặc tracking thread. [ROI](evidence/p3-1r2/regression/roi.png), [kéo xuyên và đảo chiều](evidence/p3-1r2/regression/reverse-through-roi.png), [cleanup](evidence/p3-1r2/regression/cleanup.txt)
 
 Dừng tại P3.1-R2 để review. Kết quả cuộn vừa đạt mục tiêu. Reset trang lớn vẫn có độ lệch thoáng qua và hiệu năng trên thiết bị thật chưa được xác minh.
+
+# Kết quả P3.2 — Theo dõi ngang và hai trục
+
+**Gate P3.2: FAIL.** Mode E hoạt động qua MediaProjection trên Pixel 8 standalone. Cả ba nhóm dọc, ngang và chéo đều vượt ngưỡng 12 px trong pha vừa. Baseline lịch sử `bc34d6e` vẫn ghi kết quả P3.1-R2 riêng.
+
+## Kiến trúc thử nghiệm
+
+- A–D dùng lại đường so khớp dọc. E thêm so khớp điểm mực và nền theo X/Y tại hai nhịp. Bộ precise dùng ảnh luma giảm mẫu 2× ở khoảng 15 Hz và so lại mẫu gốc gần vị trí gợi ý của fast. Fast đọc điểm trực tiếp trên plane RGBA ở nhịp đặt 30 Hz. Hai nhánh giữ các điểm tham chiếu gốc và có giới hạn số vị trí thử. Nhánh fast bỏ tiêu đề cố định và publish observation ngay trong vòng đời ảnh.
+- So sánh phương án ở mức thiết kế: phép chiếu hàng của D cho đối chứng dọc, thêm phép chiếu cột có chi phí thấp nhưng khó xác nhận hai thành phần độc lập khi văn bản bị clip hoặc chạy chéo. Chọn match điểm 2D quanh dự đoán để xác minh chuyển động bằng cùng một tập đặc trưng. Phase correlation, optical flow và OpenCV chưa được benchmark riêng. Bản thử dùng thư viện hiện có.
+- Observation bất biến gắn session, generation, geometry revision, stream, epoch và frame. Fusion lấy hiệu vị trí fast giữa đúng frame neo precise và quan sát gần nhất trong cùng epoch, sau đó ngoại suy tối đa 105 ms và 36 px theo độ lớn vector. Block chỉ tham gia khi có hỗ trợ từ match pixel. Quan sát mới có thể loại riêng block có vị trí cũ bị bác bỏ. Renderer dịch bốn cạnh rồi clip theo viewport và ROI trên cùng cửa sổ inline.
+- Cho P3.3 có thể tái sử dụng mapping capture/CV/screen, mốc thời gian và lifecycle của observation, cơ chế rebase, hỗ trợ theo ID, transform trước clip và trace Canvas. P3.2 chỉ định nghĩa transform tịnh tiến.
+
+## Lượt đo 320 px/s
+
+Tất cả số p95 sai số dùng khoảng cách tâm Euclid theo screen px. Coverage là số mẫu được vẽ chia số mẫu định danh đủ khả kiến tại Canvas, gồm cả mẫu mất dấu. Sai số đúng frame là của matcher precise tại frame nguồn tương ứng. Trace chuyển tốc nằm trong kết quả chính. Bài chéo dùng `vx = vy ≈ 226,27 px/s` theo hướng scroll fixture. Ở bài biến tốc, các trục chạy khác tốc độ, ví dụ X giảm từ 260 về 0 px/s trong khi Y giữ 90 px/s.
+
+| Lượt | Canvas p95 (px) | Giữa cập nhật p95 (px) | Coverage Canvas | Capture→update p95 (ms) | Đúng frame p95 (px) | Capture / precise / fast (Hz) | Fast p95 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [D dọc](evidence/p3-2/d-vertical-1/latency-summary.json) | 15,05 | 18,40 | 180/180 | 85,11 | 1,30 | 51,94 / 14,84 / 28,03 | 13,63 |
+| [E dọc 1](evidence/p3-2/e-vertical-1/latency-summary.json) | 13,27 | 22,83 | 181/181 | 99,91 | 0,73 | 36,00 / 15,43 / 26,79 | 34,25 |
+| [E dọc 2](evidence/p3-2/e-vertical-2/latency-summary.json) | 20,27 | 32,28 | 170/170 | 122,36 | 0,93 | 26,45 / 14,11 / 23,97 | 35,63 |
+| [E dọc 3](evidence/p3-2/e-vertical-3/latency-summary.json) | 24,85 | 33,74 | 155/155 | 154,09 | 0,71 | 26,09 / 13,91 / 23,67 | 41,31 |
+| [E ngang 1](evidence/p3-2/e-horizontal-1/latency-summary.json) | 19,49 | 20,57 | 162/162 | 143,88 | 1,39 | 32,53 / 15,01 / 26,69 | 32,11 |
+| [E ngang 2](evidence/p3-2/e-horizontal-2/latency-summary.json) | 30,59 | 94,77 | 92/98 | 217,19 | 1,15 | 23,61 / 15,74 / 16,70 | 113,17 |
+| [E ngang 3](evidence/p3-2/e-horizontal-3/latency-summary.json) | 19,67 | 24,08 | 146/146 | 142,87 | 1,59 | 29,03 / 15,32 / 24,79 | 38,76 |
+| [E chéo 1](evidence/p3-2/e-diagonal-1/latency-summary.json) | 66,21 | 73,88 | 63/71 | 164,81 | 1,47 | 26,60 / 14,13 / 23,28 | 49,99 |
+| [E chéo 2](evidence/p3-2/e-diagonal-2/latency-summary.json) | 64,28 | 84,88 | 63/73 | 173,84 | 1,69 | 37,23 / 14,53 / 28,71 | 43,78 |
+| [E chéo 3](evidence/p3-2/e-diagonal-3/latency-summary.json) | 35,89 | 56,59 | 60/70 | 171,66 | 1,64 | 33,29 / 14,98 / 27,85 | 37,62 |
+
+Tất cả lượt dùng Pixel 8 x86_64, Android 17 API 37, 16 KB, 4 vCPU, khoảng 4 GB guest, 1080×2400. D và E dọc dùng cùng hai APK và cùng phiên capture. Các lượt ngang và chéo dùng cùng phiên Planar. Không chạy screenrecord hoặc Gradle build trong các pha định lượng. RAM host biến thiên, các daemon build đã được dừng sau E dọc 2. Kết quả D mới không tái lập mốc lịch sử trong lượt này, vì vậy mức chênh lệch D/E không phải phép đo hiệu năng có kiểm soát. [Thông tin ban đầu](evidence/p3-2/device.txt) · [Thông tin sau khi dừng daemon](evidence/p3-2/device-after-build-daemons.txt)
+
+Sai số precise đúng frame của E trong các mẫu ghép được vẫn ở 0,71–1,69 px p95. Nút thắt thấy rõ nằm ở chi phí xử lý và độ tươi: E đo được 23,61–37,23 Hz capture trong pha vừa, p95 fast 32,11–113,17 ms, p95 xử lý precise 60,39–85,63 ms. Nhịp báo precise khoảng 14–16 Hz và hàng đợi trace báo 0 lần loại ở các pha vừa. Các pha chéo còn giảm coverage khi mẫu bị cắt và đoạn mất match. Chưa có profiler tách riêng vòng so khớp, quản lý ảnh và allocation. Hướng tối ưu trong P3.2 là giảm chi phí mỗi candidate bằng xác minh thô rồi tinh và dùng lại vùng mẫu, sau đó đo lại trên cùng điều kiện trước khi chuyển giai đoạn.
+
+## Build và kiểm thử tự động
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| `dart format lib/features/diagnostics/tracking_diagnostics.dart` | PASS |
+| `flutter analyze` | PASS |
+| `flutter test` | PASS, 6 ca |
+| `gradlew -p android :app:testDebugUnitTest :p1_fixture:assembleDebug` | PASS, 25 ca Kotlin và APK fixture |
+| `flutter build apk --debug` | PASS, APK Anxi; minSdk 34, compileSdk 36, targetSdk 36 |
+| `python -m unittest discover -s tools -v` | PASS, 2 ca. Khớp kết quả JSON D1 lịch sử và dựng lại bounds bằng cả hai trục. |
+| `adb install -r` Anxi rồi fixture | PASS trên Pixel 8 standalone |
+
+APK dùng để đo nằm tại `build/app/outputs/flutter-apk/app-debug.apk` và `build/p1_fixture/outputs/apk/debug/p1_fixture-debug.apk`. Các thư mục lượt đo chứa ground truth, predictions, render, fast motion và hai JSON. Cách chạy lại trong [README](../README.md#kiểm-thử-tracking-hai-trục-p32).
+
+## Chuyển tốc, gián đoạn và hồi quy
+
+- Hai lượt VAR chạy đủ chuỗi tăng tốc, giảm riêng X, dừng, đảo riêng X và đảo cả hai trục. Overshoot Canvas tối đa trong 250 ms đầu sau hai lần dừng là 0,00 / 20,15 px ở VAR 1 và 6,35 / 17,91 px ở VAR 2, tính theo hướng chuyển động trước dừng. Thời gian về ba mẫu đủ đoạn liên tiếp trong 12 px ở pha đảo riêng X là khoảng 742 / 853 ms. Reset đầu VAR 2 từ (20, 60) px để lại khoảng lệch 63 px trong các mẫu đầu. [VAR 1](evidence/p3-2/e-planar-variable-1/latency-summary.json) · [VAR 2](evidence/p3-2/e-planar-variable-2/latency-summary.json)
+- Thử bước nhảy X 87,2 px có tám mẫu Canvas sai trên 12 px, sai lệch lớn nhất 87,23 px và mẫu sai cuối ở 16,80 ms tính từ lần vẽ ground truth đầu pha. Không thấy đoạn đúng trong phần còn lại của pha X hoặc sau bước nhảy thuần Y trong chuỗi này. Khi nhảy về gốc theo cả X/Y, đoạn đúng đầu tiên xuất hiện lại sau khoảng 354 ms. Invalidation và reacquisition còn thiếu ổn định. [Trace bước nhảy](evidence/p3-2/e-planar-jumps/latency-summary.json) · [Đối chiếu theo pha](evidence/p3-2/identity-and-jumps.json)
+- Không thấy đoạn đã rời hẳn viewport còn vẽ trong 10 lượt chuẩn. Khi đảo chiều, coverage ở ngoài pha vừa còn giảm do mất dấu hoặc tìm lại. Heuristic kiểm tra các mẫu sai trên 12 px mà lại nằm trong 12 px quanh một ID khác đếm được 0 trên các lượt. Ca hai neo khác ID có nội dung trùng và cùng khả kiến chưa được xác minh trên emulator. Unit test kiểm tra từ chối mẫu tuần hoàn.
+- Snapshot ngoài pha đo của E dọc ghi CPU 88,0% theo thang `top` và PSS 183.442 KiB. E Planar ghi 76,0% và 189.197 KiB. Chưa đo CPU đối chứng mới có kiểm soát hoặc allocation rate. [Snapshot dọc](evidence/p3-2/e-vertical-snapshot.txt) · [Snapshot Planar](evidence/p3-2/e-planar-snapshot.txt)
+
+| Ca | Trạng thái | Bằng chứng |
+| --- | --- | --- |
+| D và E dọc 320 px/s | FAIL | D đối chứng mới 15,05 px. E vượt 12 px cả ba lượt và vượt 120 ms ở hai lượt. |
+| E ngang 320 px/s | FAIL | p95 19,49–30,59 px. Coverage Canvas 400/406; lượt 2 còn 92/98. |
+| E chéo 320 px/s | FAIL | p95 35,89–66,21 px. Coverage Canvas 186/214. |
+| Đứng yên và tiêu đề cố định | PASS | Các pha đứng yên chuẩn giữ sai số nhỏ, tiêu đề có sai số 0 px. Reset là ca riêng. |
+| Biến tốc và đảo hướng | FAIL | Sai số ở giảm tốc và đảo hướng còn vượt 12 px. Recovery ở trên. |
+| Reset ngang, dọc và chéo | FAIL | Còn vẽ stale khi nhảy ngang, mất đoạn trong các pha nhảy và tìm lại chậm khi về gốc. |
+| Clip viewport và ROI | PASS cho clip | Synthetic kiểm tra bốn cạnh/góc, Canvas không vẽ đoạn offscreen ở các lượt chuẩn. ROI thủ công cắt bốn đoạn ở cả X/Y. [ROI](evidence/p3-2/roi.png) |
+| Clean capture và touch-through | PASS | ImageReader 0 pixel marker, ảnh màn hình 480. Kéo chéo xuyên đoạn dịch làm bộ đếm tăng 0→1. Window `NOT_TOUCHABLE`, alpha 0,62. [Capture](evidence/p3-2/planar-capture.png) · [Màn hình](evidence/p3-2/planar-screen.png) · [Sau kéo](evidence/p3-2/touch-after.png) · [Window](evidence/p3-2/overlay-window.txt) |
+| Xoay, geometry và ROI cũ | PASS | Resize capture 2400×1080, bỏ overlay cũ. Về portrait tạo lại bản dịch toàn viewport, ROI cũ đã được bỏ. Fixture landscape chưa cấp đủ neo mới. [Landscape](evidence/p3-2/landscape-invalidated.png) · [Portrait](evidence/p3-2/portrait-restored.png) |
+| Dừng qua AX | PASS | Projection `null`, còn 0 service, window, virtual display và thread liên quan. [Cleanup](evidence/p3-2/cleanup.txt) |
+| App ngoài fixture, thiết bị ARM64, zoom/reflow | UNVERIFIED | Milestone đo trên một Pixel 8 standalone và hai fixture. |
+
+Dừng ở P3.2. Ưu tiên giảm chi phí xác minh 2D và cải thiện hồi phục khi clip hoặc nhảy lớn, rồi đo lại toàn bộ ngưỡng trên emulator trước khi mở P3.3.

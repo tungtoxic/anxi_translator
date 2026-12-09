@@ -92,3 +92,14 @@ python tools/p3_latency.py ground-truth.csv predictions.csv --render render.csv 
 ```
 
 Đối với C, chạy `--mode VSYNC` và bỏ `--fast`. Giữ cùng độ phân giải, alpha và trạng thái máy. Đo khi Gradle và screenrecord đã dừng. [Kết quả P3.1-R2](docs/POC_RESULTS.md#kết-quả-p31-r2--tracking-dọc-hai-nhịp)
+
+## Kiểm thử tracking hai trục P3.2
+
+1. Build và cài lại hai APK debug trên Pixel 8 standalone theo mục P3. Giữ cùng AVD, tắt screenrecord và đợi Gradle hoàn tất trước khi đo.
+2. Dùng **Anxi P3 Novel** để đo hồi quy dọc. Chọn **D · Tracking dọc hai nhịp**, bấm **Start Tracking PoC**, xác nhận **Share one app → Next → Anxi P3 Novel** rồi chạy **Benchmark P3**. Chọn **E · Tracking hai trục** trong Flutter và chạy lại ba lượt trên cùng fixture. Chép CSV sau từng lượt.
+3. Dừng phiên và mở **Anxi P3 Planar** để đưa fixture vào danh sách chọn app. Quay về Anxi, giữ Mode E, bấm **Start Tracking PoC** và xác nhận chia sẻ riêng fixture mới. Đợi tiêu đề và các đoạn tiếng Việt xuất hiện trước khi bấm benchmark.
+4. Dùng **HOR** cho cuộn ngang, **DIA** cho cuộn chéo, **VAR** cho biến tốc và đổi hướng, **JUM** cho các bước nhảy X, Y và X/Y. HOR dùng 90 rồi 320 px/s, dừng gấp và trở về ở 200 px/s. DIA dùng độ lớn vận tốc tương ứng, mỗi trục khoảng 226,27 px/s ở pha vừa. VAR đổi tỉ lệ vận tốc hai trục, giảm riêng X khi Y giữ 90 px/s, dừng và đảo một trục rồi cả hai. Chờ ít nhất 13 giây mỗi lượt để hoàn tất trước khi chép ground truth.
+5. Chép ground truth từ `files/p3-2-ground-truth.csv` trong fixture Planar hoặc `files/p3-ground-truth.csv` trong Novel. Dùng các lệnh trích xuất ở trên cho ba CSV của Anxi. Phân tích bằng `python tools/p3_latency.py ground-truth.csv predictions.csv --render render.csv --fast fast-motion.csv --mode DUAL_2D --transition-ms 200`. Lượt đối chứng dùng `--mode DUAL`. Dùng `p3_benchmark.py` để kiểm tra sai số precise khớp đúng frame, nhịp và độ trễ cập nhật.
+6. Kéo ngang, dọc và chéo ngay trên đoạn tiếng Việt. Bộ đếm **Cuộn tay** phải tăng. Chọn ROI từ AX, kéo qua bốn mép và kiểm tra đoạn rời khung rồi quay lại. Xoay emulator và kiểm tra revision cùng việc loại overlay cũ. Chụp ảnh màn hình sau bài đo để đối chiếu với `overlay-active-input.png`. Dừng qua AX rồi kiểm tra projection, service, virtual display, window và worker theo mục P2.
+
+Mỗi phiên lấy neo ban đầu ở vị trí gốc. Mở lại fixture ở vị trí gốc nếu đã kéo trước lúc cấp quyền. Chỉ tọa độ neo và hiệu chuẩn được gửi vào Anxi. CSV ground truth lưu riêng trong fixture, còn timing strip dùng để ghép frame trong Python.

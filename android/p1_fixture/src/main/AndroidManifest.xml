@@ -16,5 +16,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".PlanarActivity" android:exported="true"
+            android:label="Anxi P3 Planar" android:taskAffinity="com.anxitranslator.vn.overlayfixture.planar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

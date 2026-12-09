@@ -2,7 +2,7 @@ package com.anxitranslator.vn.anxi_translator.tracking
 
 import kotlin.math.abs
 
-internal enum class TrackingRenderMode { HOLD, PREDICT, VSYNC, DUAL }
+internal enum class TrackingRenderMode { HOLD, PREDICT, VSYNC, DUAL, DUAL_2D }
 
 internal data class VerticalMotion(
     val referenceNanos: Long,
@@ -80,4 +80,8 @@ internal data class TrackingDraw(
     val observedY: Double = 0.0,
     val extrapolatedY: Double = 0.0,
     val fusionReason: String = "",
+    val shiftX: Double = 0.0,
+    val observedX: Double = 0.0,
+    val extrapolatedX: Double = 0.0,
+    val hidden: Set<String> = emptySet(),
 )

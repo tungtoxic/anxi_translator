@@ -1,0 +1,7 @@
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection:
+null
+Capture or Overlay services: 0
+Anxi overlay windows: 0
+Anxi virtual display matches: 0
+Anxi capture/tracking threads: 0

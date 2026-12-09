@@ -1,0 +1,75 @@
+CPU and PSS snapshots outside timed motion
+
+Tasks: 1 total,   0 running,   1 sleeping,   0 stopped,   0 zombie
+  Mem:  4006176K total,  3777436K used,   228740K free,    23648K buffers
+ Swap:   751152K total,   387584K used,   363568K free,  1909272K cached
+400%cpu  24%user   0%nice 244%sys 132%idle   0%iow   0%irq   0%sirq   0%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3895 u0_a231      20   0  22G 367M 190M S 76.0   2.3   5:37.66 com.anxitranslator.vn.anxi_translator
+
+Applications Memory Usage (in Kilobytes):
+Uptime: 488510 Realtime: 488510
+
+** MEMINFO in pid 3895 [com.anxitranslator.vn.anxi_translator] **
+                   Pss  Private  Private     Swap      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    36853    36764        0        0    41024    60560    40392    16410
+  Dalvik Heap     4336     4196        0        0    10172     4360     3270     1090
+ Dalvik Other     7990     2012        0        0    14460
+        Stack     1080     1080        0        0     1088
+    Other dev       13        0       12        0      344
+     .so mmap     3161      620        0        0    47896
+    .jar mmap     2526        0        0        0    43528
+    .apk mmap    25423      604    24672        0    26628
+    .ttf mmap     4946        0     4656        0     5844
+    .dex mmap        8        0        0        0      268
+    .oat mmap       46        0        0        0     1888
+    .art mmap     8289     7932        0        0    23320
+   Other mmap     5018        4     1896        0     9176
+        Memfd        0        0        0        0       20
+      Unknown    89508    89492        0        0    90984
+        TOTAL   189197   142704    31236        0   316640    64920    43662    17500
+
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    12128                          33492
+         Native Heap:    36764                          41024
+                Code:    30640                         138072
+               Stack:     1080                           1088
+            Graphics:        0                              0
+       Private Other:    93328
+              System:    15257
+             Unknown:                                  102964
+
+           TOTAL PSS:   189197            TOTAL RSS:   316640      TOTAL SWAP (KB):        0
+
+ Objects
+               Views:        9         ViewRootImpl:        3
+         AppContexts:       11           Activities:        1
+              Assets:       24        AssetManagers:        0
+       Local Binders:       52        Proxy Binders:       62
+       Parcel memory:       11         Parcel count:       46
+    Death Recipients:        0             WebViews:        0
+
+ Native Allocations
+                         Count                       Total(kB)
+                        ------                         ------
+    Other (malloced):      344                             31
+ Other (nonmalloced):      142                             93
+
+ Shared Bitmaps
+                         Count                       Size(KB)
+                        ------                         ------
+              Mapped:        0                              0
+  (Enable debug.hwui.bitmap_ashmem_long_name sysprop to count unique bitmap allocations)
+
+ SQL
+         MEMORY_USED:        0
+  PAGECACHE_OVERFLOW:        0          MALLOC_SIZE:        0
+
+
+ Asset Allocations
+    : 17K
+    : 21K

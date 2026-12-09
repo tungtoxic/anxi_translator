@@ -1,0 +1,16 @@
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection:
+Projection:
+    packageName: com.anxitranslator.vn.anxi_translator
+    uid: 10231
+    userHandle: UserHandle{0}
+    type: TYPE_SCREEN_CAPTURE
+    started: 280038
+    privileged: false
+    granted SAW: false
+    granted SAO: false
+    mIsRecordingOverlay: false
+    displayId of the mirror display: 3
+    displayId of the display to mirror: 0
+    taskId to mirror: 15
+    mSession: ContentRecordingSession { taskId = 15, recordingOwnerUid = 10231, virtualDisplayId = 3, contentToRecord = RECORD_CONTENT_TASK, displayToRecord = -1, tokenToRecord = RemoteToken{81a7dc7 Task{6e53230 #15 type=standard A=10232:com.anxitranslator.vn.overlayfixture.planar}}, lowestExcludedLayer = null, waitingForConsent = false, targetUid = 10232 }

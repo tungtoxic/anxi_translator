@@ -150,6 +150,8 @@ internal class TrackingGeometry(
     val bodyCv = toCv(body)
     val fixedCv = toCv(Bounds(screen.left, screen.top, screen.right, body.top))
 
+    fun screenTranslation(cv: Translation) = Translation(cv.x / cvScaleX, cv.y / cvScaleY)
+
     fun toCv(bounds: Bounds) = Bounds(
         capture.left / GrayFrame.STEP + (bounds.left - screen.left) * cvScaleX,
         capture.top / GrayFrame.STEP + (bounds.top - screen.top) * cvScaleY,

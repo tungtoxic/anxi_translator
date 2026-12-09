@@ -1,0 +1,11 @@
+AVD: Pixel_8
+Android release: 17
+SDK: 37
+ABI: x86_64
+Page size: 16384
+Display: Physical size: 1080x2400
+Guest CPUs: 4
+Guest memory: MemTotal:        4006176 kB
+Host: Caption                : Microsoft Windows 11 Home Single Language
+FreePhysicalMemory     : 433320
+TotalVisibleMemorySize : 16474168

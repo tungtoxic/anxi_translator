@@ -114,6 +114,7 @@ internal data class FastMotionFrame(
     val status: FastMotionStatus,
     val intervalNanos: Long,
     val droppedCaptures: Long,
+    val vector: VectorObservation? = null,
 )
 
 /** All history stays on the projection thread. Only an immutable observation crosses threads. */
