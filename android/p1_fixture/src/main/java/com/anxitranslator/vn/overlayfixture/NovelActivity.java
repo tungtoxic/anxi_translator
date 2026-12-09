@@ -43,8 +43,12 @@ public final class NovelActivity extends Activity {
         root.addView(novel, new FrameLayout.LayoutParams(-1, -1));
         Button run = new Button(this);
         run.setText("Benchmark P3");
-        run.setOnClickListener(view -> novel.startBenchmark());
+        run.setOnClickListener(view -> novel.startBenchmark(false));
         root.addView(run, new FrameLayout.LayoutParams(-2, dp(46), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        Button variable = new Button(this);
+        variable.setText("Variable P3");
+        variable.setOnClickListener(view -> novel.startBenchmark(true));
+        root.addView(variable, new FrameLayout.LayoutParams(-2, dp(46), Gravity.BOTTOM | Gravity.RIGHT));
         setContentView(root);
     }
 
@@ -113,6 +117,7 @@ public final class NovelActivity extends Activity {
         private int tick;
         private long lastGeometry;
         private long started;
+        private boolean variableBenchmark;
         private BufferedWriter groundTruth;
         private String phase = "manual";
         private int manualScrolls;
@@ -231,10 +236,11 @@ public final class NovelActivity extends Activity {
                     .putExtra("blocks", blocks));
         }
 
-        void startBenchmark() {
+        void startBenchmark(boolean variable) {
             if (started != 0) return;
             fling.forceFinished(true);
             scroll = 0;
+            variableBenchmark = variable;
             try {
                 File target = new File(getFilesDir(), "p3-ground-truth.csv");
                 groundTruth = Files.newBufferedWriter(target.toPath(), StandardCharsets.UTF_8);
@@ -248,6 +254,10 @@ public final class NovelActivity extends Activity {
 
         private void animateBenchmark(long now) {
             double seconds = (now - started) / 1_000_000_000.0;
+            if (variableBenchmark) {
+                animateVariable(seconds);
+                return;
+            }
             if (seconds < 2.0) {
                 phase = "stationary";
                 scroll = 0;
@@ -263,6 +273,37 @@ public final class NovelActivity extends Activity {
             } else if (seconds < 11.6) {
                 phase = "settled";
                 scroll = 0;
+            } else {
+                finishBenchmark();
+            }
+        }
+
+        private void animateVariable(double seconds) {
+            if (seconds < 1.5) {
+                phase = "stationary";
+                scroll = 0;
+            } else if (seconds < 2.7) {
+                phase = "accelerate";
+                double t = seconds - 1.5;
+                scroll = (float) (150 * t * t);
+            } else if (seconds < 3.7) {
+                phase = "decelerate";
+                double t = seconds - 2.7;
+                scroll = (float) (216 + 360 * t - 100 * t * t);
+            } else if (seconds < 5.2) {
+                phase = "abrupt-stop";
+                scroll = 476;
+            } else if (seconds < 6.1) {
+                phase = "reverse-acceleration";
+                double t = seconds - 5.2;
+                scroll = (float) (476 - 180 * t * t);
+            } else if (seconds < 7.0) {
+                phase = "reverse-variable";
+                double t = seconds - 6.1;
+                scroll = (float) (330.2 - 324 * t + 60 * t * t);
+            } else if (seconds < 8.5) {
+                phase = "reverse-stop";
+                scroll = 87.2f;
             } else {
                 finishBenchmark();
             }

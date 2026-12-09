@@ -232,3 +232,50 @@ Kết quả cho thấy độ trễ của chuỗi lấy ảnh và cập nhật ov
 | P3-20 · Stop, cleanup và hồi quy P0–P2 | UNVERIFIED | Stop Overlay từ Flutter và Dừng từ AX đã dọn service, projection, display ảo, window và thread theo dõi. Bộ test tự động PASS. Chưa chạy lại toàn bộ ma trận thủ công P0–P2 trên APK P3. |
 
 Mapping tổng quát với ứng dụng đọc thông thường chưa được chứng minh vì PoC dùng hiệu chuẩn fixture với quyền chữ ký. Smoke test trên app đọc thường, Android 14 QPR2+ và Android arm64 thật là UNVERIFIED. Cách tái hiện ở [README](../README.md#kiểm-thử-visual-tracking-p3).
+
+# Kết quả P3.1-R — Bù trễ chuyển động dọc
+
+**Gate cuộn vừa 320 px/s: FAIL.** Chế độ C đạt p95 15,76 / 16,26 / 15,65 px tại Canvas trên ba lượt. Mục tiêu giữ nguyên 12 px. Trong cả ba lượt, 533/533 mẫu đoạn đủ khả kiến ở pha này được vẽ. P3.1-R giữ nguyên các commit `04be8c1`, `368ffa3` và bằng chứng P3.
+
+## Thay đổi triển khai
+
+- `tracking/VerticalMotion.kt` lấy sai phân vị trí trên hai kết quả capture liên tiếp. Bỏ tiêu đề, block mất dấu và block confidence dưới 0,80. Median, ít nhất hai đoạn đồng thuận và ngưỡng sai khác 4 px giới hạn outlier. Dừng, đổi chiều, mất đồng thuận hoặc gián đoạn dài xóa vận tốc cũ. Block vừa tìm lại cần lịch sử quan sát hợp lệ trước khi nhận bù trễ.
+- `TrackingPipeline.kt`, `TrackingOverlayView.kt` và cầu nối overlay thêm chế độ A giữ vị trí theo tracker, B dự đoán một lần khi vẽ kết quả mới, C cập nhật dự đoán theo nhịp View qua `postInvalidateOnAnimation`. C dừng yêu cầu khung hình bổ sung khi đứng yên, chạm giới hạn hoặc view bị gỡ. Các chế độ dùng cùng hình thức render, một cửa sổ non-touchable, alpha 0,62 và cache layout có sẵn. Tọa độ dự đoán được clip sau khi dịch chuyển, theo viewport và ROI.
+- Ước lượng thời gian tiến tối đa 105 ms và độ dịch tối đa 36 px. Khoản dự phòng producer là hai chu kỳ màn hình, suy ra từ refresh rate. Đây là tham số thử nghiệm, chưa xác minh độ ổn định trên nhiều thiết bị. Khi timestamp ảnh không phù hợp với mốc lấy buffer, predictor dùng mốc lấy buffer và bỏ khoản dự phòng. Ground truth, tốc độ fixture và mã draw-index chỉ đi vào phân tích độc lập.
+- `NativeBridge.kt`, `tracking_state.dart` và `tracking_diagnostics.dart` thêm nút luân phiên A/B/C cho bản debug. C được chọn khi khởi động bản debug. Chất lượng so khớp patch, nhịp ImageReader, sở hữu buffer và luật vòng đời CaptureSession vẫn dùng cấu trúc P3.
+- `NovelActivity.java` thêm **Variable P3**, một bài riêng tăng tốc, giảm tốc, dừng gấp, đảo chiều rồi dừng lần hai. `tools/p3_latency.py` ghép `ground-truth.csv`, `predictions.csv` và `render.csv`. App ghi telemetry renderer theo lô có hàng đợi giới hạn. Không chạy một lần xử lý ảnh cho mỗi lần vẽ.
+
+## Thiết bị, clock và cách đối chiếu
+
+Pixel 8 standalone, Android 17 SDK 37.2, x86_64, 4 vCPU, trang nhớ 16 KB, capture 1080×2400 ở khoảng 60 Hz. AVD khai báo 4096 MB, dòng lệnh launcher có `-memory 2048`, nhưng `/proc/meminfo` báo MemTotal khoảng 4.006.164 KiB. Windows báo 16.474.168 KiB RAM khả dụng theo cấu hình, với free memory đo ngay sau các lượt khoảng 0,99–2,03 GiB. Không chạy Gradle hay screenrecord trong các chuỗi định lượng. ADB từng mất kết nối với lỗi socket 10013 rồi phục hồi. Chưa xác định quan hệ giữa lỗi ADB, System UI và RAM host.
+
+Fixture, acquire và Canvas lấy `elapsedRealtimeNanos`. `Image.getTimestamp()` phụ thuộc producer. Các cặp trên Pixel 8 cho thứ tự thời gian hợp lý. Ví dụ C lượt 3 có ImageReader→acquire p50/p95/max 4,98/20,43/20,43 ms tại pha vừa. Khoảng fixture→Canvas được tính trực tiếp bằng hiệu giữa Canvas bắt đầu vẽ và timestamp của đúng draw-index trong ảnh, theo từng cặp. Nó gồm tuổi của frame nguồn, cả thời gian giữ frame khi C tiếp tục vẽ giữa hai lượt tracking. Canvas callback chỉ chứng minh thời điểm app phát lệnh vẽ. Trình bày vật lý, Android 14 QPR2+, máy arm64 và độ ổn định của khoản dự phòng trên thiết bị khác đều UNVERIFIED. [Android Image.getTimestamp](https://developer.android.com/reference/android/media/Image#getTimestamp())
+
+## Benchmark thật, 320 px/s
+
+Chuỗi chuẩn dùng 90 px/s, 320 px/s và cuộn ngược 200 px/s như P3. Mỗi hàng là lượt độc lập, tính trên toàn pha vừa kể cả lúc chuyển từ 90 lên 320 px/s. `Giữa cập nhật` là vị trí vẽ gần nhất ở mỗi lần fixture vẽ, gồm cả khung hình đang giữ. Số liệu trong các ô phân vị là **p50 / p95 / max**. Coverage ở bảng đếm đoạn thân bài còn ít nhất 40% và có trên lệnh vẽ ở từng mẫu.
+
+| Lượt | Capture / tracker / Canvas (Hz) | Sai số đúng frame (px) | Sai số tại Canvas (px) | Sai số giữa cập nhật (px) | Capture→update (ms) | Fixture→Canvas theo cặp (ms) | Coverage Canvas |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [A, APK gốc](evidence/p3-1r/a-baseline/tracker-summary.json) | 59,20 / 15,01 / 15,02 | 0,30 / 1,41 / 1,54 | 24,82 / 30,22 / 30,71 | 34,58 / 47,48 / 52,82 | 19,95 / 36,66 / 36,66 | 77,54 / 94,25 / 94,25 | 50/50 |
+| [A, APK mới](evidence/p3-1r/a-instrumented/latency-summary.json) | 53,34 / 15,24 / 15,00 | 0,30 / 1,27 / 1,69 | 26,82 / 40,04 / 43,44 | 35,70 / 51,71 / 58,91 | 25,64 / 63,35 / 63,35 | 84,42 / 134,86 / 134,86 | 47/47 |
+| [B lần 1](evidence/p3-1r/b-standard/latency-summary.json) | 59,26 / 14,81 / 15,00 | 0,32 / 1,57 / 1,61 | 3,53 / 22,73 / 24,73 | 14,63 / 30,29 / 43,65 | 23,73 / 33,89 / 33,89 | 75,14 / 106,70 / 106,70 | 50/50 |
+| [B lần 2](evidence/p3-1r/b-standard-2/latency-summary.json) | 59,25 / 15,03 / 15,23 | 0,27 / 1,24 / 1,59 | 4,25 / 20,62 / 20,62 | 17,35 / 33,78 / 45,55 | 21,56 / 47,48 / 47,48 | 83,93 / 109,28 / 109,28 | 48/48 |
+| [C lần 1](evidence/p3-1r/c-standard-1/latency-summary.json) | 59,22 / 15,01 / 54,90 | N/A | 4,36 / 15,76 / 24,67 | 7,29 / 17,36 / 28,95 | 21,99 / 41,30 / 41,30 | N/A | 178/178 |
+| [C lần 2](evidence/p3-1r/c-standard-2/latency-summary.json) | 59,61 / 15,11 / 54,38 | 0,65 / 1,40 / 3,29 | 2,63 / 16,26 / 27,38 | 6,79 / 21,03 / 32,72 | 23,66 / 48,79 / 48,79 | 99,30 / 121,29 / 123,59 | 181/181 |
+| [C lần 3](evidence/p3-1r/c-standard-3/latency-summary.json) | 59,97 / 14,99 / 51,83 | 0,55 / 1,50 / 1,73 | 3,08 / 15,65 / 25,04 | 6,87 / 20,11 / 30,41 | 26,99 / 44,91 / 44,91 | 98,76 / 118,45 / 118,80 | 174/174 |
+
+Nút Variable của bản fixture đầu che các bit cuối marker. Sai số theo timestamp Canvas và coverage của lượt C1 vẫn đo được, còn số cặp đúng frame bị thiếu. Đã chuyển nút ra ngoài marker rồi đo lại. CSV C2 dừng ghi sau 10,45 giây, đủ toàn bộ pha cuộn nhưng thiếu cuối đoạn đứng yên. C3 ghi đủ 11,58 giây theo phép đo fixture. Các tệp CSV mới chứa đoạn có benchmark cùng khoảng lề, giữ nguyên các hàng được thu. Replay [P3 trước đây](evidence/p3-1r/replay-previous-p3.json) và [baseline lặp lại](evidence/p3-1r/a-baseline/replay.json) chỉ dùng để kiểm chứng mô hình. Hai lượt A đo lại có p95 30,22 và 40,04 px; khác biệt tải và biến thiên qua lượt cần được giữ khi đọc mức cải thiện.
+
+## Chuyển trạng thái, độ phủ và hồi quy
+
+- C đạt 4.633/4.676 mẫu có bản dịch trên toàn ba chuỗi chuẩn, tính cả đoạn vào lại viewport. Có 4 mẫu sai lệch trên 60 px ở cùng lần vẽ khoảng 60 ms sau khi nút benchmark đặt trang về đầu từ vị trí 87,2 px. Cả bốn đoạn giữ vị trí cũ trước cú nhảy. Không thấy bằng chứng hoán đổi ID trong các mẫu này. Các mẫu đủ khả kiến bị mất hoặc đang tìm lại vẫn ở mẫu số. Không có mẫu vẽ đoạn đã rời hẳn viewport và không có mẫu render bị rơi do queue telemetry đầy.
+- Trong hai lượt biến tốc C, sai số overshoot lớn nhất trong 250 ms sau dừng là 15,82 / 13,79 px ở lần dừng đầu và 18,82 / 17,99 px ở lần dừng thứ hai. Các mốc hồi phục Canvas sau lỗi cuối trong 350 ms đầu, yêu cầu ba mẫu liên tiếp đủ đoạn và trong 12 px, là khoảng 100–134 ms ở lần dừng đầu và 100–158 ms ở lần dừng thứ hai. Lượt C2 biến tốc có hồi phục ở mẫu giữ đoạn đổi chiều tăng tốc là 368 ms. Tiêu đề cố định giữ sai số 0 px. [Biến tốc lần 1](evidence/p3-1r/c-variable-1/latency-summary.json), [biến tốc lần 2](evidence/p3-1r/c-variable-2/latency-summary.json)
+- PSS Anxi đo sau các chuỗi, ví dụ 197.302 KiB sau C3. `dumpsys cpuinfo` ghi trung bình Anxi 52% và fixture 28% trong khoảng 09:46:29–09:51:32, gồm nhiều chế độ và khoảng nghỉ. Chưa có CPU tách riêng theo pha/mode. [Log CPU](evidence/p3-1r/regression/cpu.txt)
+- PASS hồi quy capture sạch và non-touchable. PNG ImageReader có 0 pixel marker magenta, màn hình có 480 pixel. Xác nhận ROI chỉ vẽ phần giao với hình chữ nhật. Kéo qua chữ Việt trong ROI tăng **Cuộn tay** từ 0 lên 1. **Dừng** từ AX để lại projection `null`, 0 service, 0 cửa sổ, 0 display ảo và 0 thread theo dõi. [Frame capture](evidence/p3-1r/regression/overlay-active-input.png), [màn hình](evidence/p3-1r/regression/overlay-screen.png), [ROI](evidence/p3-1r/regression/roi.png), [touch-through](evidence/p3-1r/regression/touch-through.png), [cleanup](evidence/p3-1r/regression/cleanup.txt)
+
+Các ứng viên tiếp theo trong gate dọc là giảm độ tuổi ảnh từ producer và phát hiện tăng/giảm tốc bằng một phép đo dịch chuyển nhẹ có nhịp cao hơn giữa các lượt patch matching 15 Hz. Cần đo đồng thời độ trễ và overshoot trên chuỗi chuẩn lẫn chuỗi biến tốc. Các pha hai trục, zoom, OCR và AI nằm ngoài lượt này.
+
+## Build, test và chạy lại
+
+`dart format`, `flutter analyze`, `flutter test` (6 ca), `flutter build apk --debug`, Gradle `:app:testDebugUnitTest` (13 ca) và `:p1_fixture:assembleDebug` đều PASS. Hai APK đã cài trên Pixel 8 standalone. Gradle còn cảnh báo cấu hình deprecated sẵn có. Hướng dẫn tái hiện và phân tích CSV nằm ở [README](../README.md#đo-bù-trễ-p31-r).

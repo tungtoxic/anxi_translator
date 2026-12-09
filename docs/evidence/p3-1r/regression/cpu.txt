@@ -1,0 +1,4 @@
+CPU usage from 370219ms to 67050ms ago (2026-12-09 09:46:29.601 to 2026-12-09 09:51:32.770):
+  52% 20718/com.anxitranslator.vn.anxi_translator: 21% user + 31% kernel / faults: 1314869 minor
+  28% 22120/com.anxitranslator.vn.overlayfixture: 3.2% user + 25% kernel / faults: 3895 minor
+48% TOTAL: 7.4% user + 36% kernel + 0% iowait + 3.8% irq + 0.2% softirq

@@ -93,6 +93,7 @@ internal class NativeBridge(
                     TrackingSession.start()
                 }
                 "stopTracking" -> TrackingSession.stop()
+                "cycleTrackingRenderMode" -> TrackingSession.cycleRenderMode()
                 "requestCaptureNotifications" -> activity.requestPermissions(
                     arrayOf(Manifest.permission.POST_NOTIFICATIONS), CaptureSession.NOTIFICATION_REQUEST
                 )
@@ -160,6 +161,7 @@ internal class NativeBridge(
             "openOverlayPermissionSettings", "startOverlay", "stopOverlay",
             "beginRegionSelection", "toggleInlineOverlay", "toggleFloatingWindow",
             "startCapture", "stopCapture", "requestCaptureNotifications", "startTracking", "stopTracking",
+            "cycleTrackingRenderMode",
         )
     }
 }

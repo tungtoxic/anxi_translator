@@ -17,6 +17,7 @@ import com.anxitranslator.vn.anxi_translator.capture.Bounds
 import com.anxitranslator.vn.anxi_translator.capture.CaptureSession
 import com.anxitranslator.vn.anxi_translator.capture.EvidenceOverlay
 import com.anxitranslator.vn.anxi_translator.tracking.TrackingResult
+import com.anxitranslator.vn.anxi_translator.tracking.TrackingDraw
 
 internal class OverlayController(
     service: Context,
@@ -67,7 +68,7 @@ internal class OverlayController(
         onChange(this)
     }
 
-    fun showTracking(result: TrackingResult?, drawn: ((Set<String>, Long) -> Unit)?): Boolean {
+    fun showTracking(result: TrackingResult?, drawn: ((TrackingDraw) -> Unit)?): Boolean {
         val current = inline?.view as? TrackingOverlayView
         if (result == null) {
             if (current != null) {

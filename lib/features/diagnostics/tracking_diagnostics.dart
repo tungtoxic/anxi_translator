@@ -36,6 +36,16 @@ class TrackingDiagnostics extends StatelessWidget {
           'Mất ${tracking.lost} · Geometry #${tracking.revision}',
         ),
         Text('Benchmark · ${tracking.benchmark}'),
+        OutlinedButton(
+          onPressed: enabled
+              ? () => onCommand(TrackingCommand.cycleTrackingRenderMode)
+              : null,
+          child: Text(switch (tracking.renderMode) {
+            'PREDICT' => 'B · Dự đoán theo frame',
+            'VSYNC' => 'C · Dự đoán theo nhịp màn hình',
+            _ => 'A · Giữ vị trí theo frame',
+          }),
+        ),
         if ((commandError ?? tracking.error) case final String error)
           Text(
             error,

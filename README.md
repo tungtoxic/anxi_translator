@@ -66,3 +66,16 @@ P2 chỉ lưu ảnh khi bạn chọn **Lưu mẫu P2** trên fixture đã nhận
    ```
 
 PoC dùng vị trí neo và bản dịch mẫu của fixture. Mỗi phiên mới lấy bộ neo khi trang truyện còn ở vị trí ban đầu. Mở lại **Anxi P3 Novel** từ trạng thái mới nếu đã cuộn trước khi chọn chia sẻ. Xem phạm vi và kết quả từng ca trong [POC_RESULTS.md](docs/POC_RESULTS.md#kết-quả-p3--visual-tracking).
+
+## Đo bù trễ P3.1-R
+
+1. Dùng hai APK debug mới trên cùng Pixel 8. Ở mục **Visual Tracking P3**, bấm nút A/B/C để đổi cách render. Bấm **Start Tracking PoC** và chọn **Share one app → Anxi P3 Novel**.
+2. Bấm **Benchmark P3** cho chuỗi 90, 320 và 200 px/s hoặc **Variable P3** cho bài tăng/giảm tốc và dừng. Chờ kết thúc khoảng 12 giây hoặc 9 giây rồi chép CSV theo phiên. Mỗi lần bấm ghi lại ground truth của lượt mới. Có thể về Anxi đổi chế độ rồi quay lại trang truyện trong cùng phiên chia sẻ.
+3. Để giữ tải benchmark tương đương, đo khi emulator đã ổn định và không chạy screenrecord hoặc Gradle trong lúc chạy chuỗi. Lấy `ground-truth.csv` và `predictions.csv` theo hướng dẫn P3 rồi lấy thêm trace Canvas.
+
+   ```powershell
+   adb exec-out run-as com.anxitranslator.vn.anxi_translator cat files/p3-evidence/<session>/render.csv > render.csv
+   python tools/p3_latency.py ground-truth.csv predictions.csv --render render.csv --mode VSYNC
+   ```
+
+   Dùng `HOLD`, `PREDICT` hoặc `VSYNC` cho A, B và C. Kết quả không có `--render` là replay offline. Xem kết quả gate trong [POC_RESULTS.md](docs/POC_RESULTS.md#kết-quả-p31-r--bù-trễ-chuyển-động-dọc).

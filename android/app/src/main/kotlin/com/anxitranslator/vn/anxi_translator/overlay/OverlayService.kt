@@ -18,6 +18,7 @@ import android.util.Log
 import com.anxitranslator.vn.anxi_translator.MainActivity
 import com.anxitranslator.vn.anxi_translator.capture.CaptureSession
 import com.anxitranslator.vn.anxi_translator.tracking.TrackingResult
+import com.anxitranslator.vn.anxi_translator.tracking.TrackingDraw
 
 internal class OverlayService : Service() {
     private var controller: OverlayController? = null
@@ -110,7 +111,7 @@ internal class OverlayService : Service() {
         stopSelf()
     }
 
-    fun showTracking(result: TrackingResult?, drawn: ((Set<String>, Long) -> Unit)? = null): Boolean =
+    fun showTracking(result: TrackingResult?, drawn: ((TrackingDraw) -> Unit)? = null): Boolean =
         try {
             controller?.showTracking(result, drawn) == true
         } catch (error: RuntimeException) {

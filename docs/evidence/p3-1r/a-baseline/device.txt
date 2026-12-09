@@ -1,0 +1,7 @@
+2026-12-09T09:42:49.0299261+07:00
+Capture session 7321d835-5880-461a-b3db-c0288ced6b20
+Host RAM total/available KiB: 16474168/2125644
+Screenrecord PID:
+Gradle client/worker processes: 0
+    mSession: ContentRecordingSession { taskId = 13, recordingOwnerUid = 10231, virtualDisplayId = 4, contentToRecord = RECORD_CONTENT_TASK, displayToRecord = -1, tokenToRecord = RemoteToken{a3d3aa2 Task{a2e2245 #13 type=standard A=10232:com.anxitranslator.vn.overlayfixture.novel}}, lowestExcludedLayer = null, waitingForConsent = false, targetUid = 10232 }
+           TOTAL PSS:   186263            TOTAL RSS:   242232       TOTAL SWAP PSS:    55376

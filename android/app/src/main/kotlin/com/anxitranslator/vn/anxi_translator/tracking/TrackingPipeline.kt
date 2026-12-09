@@ -36,6 +36,8 @@ internal data class TrackingResult(
     val acquired: Long,
     val offered: Long,
     val replaced: Long,
+    val motion: VerticalMotion,
+    val renderMode: TrackingRenderMode = TrackingRenderMode.HOLD,
 )
 
 internal class FixtureSeed(val screen: Bounds, val body: Bounds, val anchors: List<TrackAnchor>) {
@@ -82,12 +84,18 @@ internal class TrackingPipeline(context: Context, private val session: String) {
     private var replaced = 0L
     private var nextOffer = 0L
     private var tracker: VerticalTracker? = null
+    private var motion = VerticalMotionEstimator()
     private var lastKey: Pair<Long, Long>? = null
     private var originalSaved = false
     private var overlaySampleTaken = false
     @Volatile private var drawnRevision = 0L
     private var writer: BufferedWriter? = null
+    private var drawWriter: BufferedWriter? = null
     private var rows = 0
+    private var drawRows = 0
+    private val pending = ArrayDeque<RenderSample>()
+    private var drainScheduled = false
+    private var traceDropped = 0
     @Volatile private var closed = false
 
     private data class Input(
@@ -98,6 +106,7 @@ internal class TrackingPipeline(context: Context, private val session: String) {
     )
 
     private data class Snapshot(val name: String, val pixels: IntArray, val width: Int, val height: Int)
+    private data class RenderSample(val result: TrackingResult, val update: Long, val draw: TrackingDraw)
 
     fun arrived() { captured++ }
 
@@ -144,14 +153,16 @@ internal class TrackingPipeline(context: Context, private val session: String) {
         val key = input.generation to input.revision
         if (lastKey != key) {
             tracker = VerticalTracker(input.geometry, input.seed.anchors)
+            motion = VerticalMotionEstimator()
             lastKey = key
         }
         val blocks = checkNotNull(tracker).update(input.frame, input.acquireNanos)
+        val movement = motion.estimate(blocks, input.imageNanos, input.acquireNanos)
         val finished = SystemClock.elapsedRealtimeNanos()
         val result = TrackingResult(session, input.generation, input.revision, input.frameId,
             input.imageNanos, input.acquireNanos, finished - before, input.prepareCost, before - input.prepared,
             input.fixtureDrawIndex, input.geometry, blocks,
-            input.acquired, input.offered, input.replaced)
+            input.acquired, input.offered, input.replaced, movement)
         latest.set(result)
         main.removeCallbacks(render)
         main.post(render)
@@ -160,11 +171,48 @@ internal class TrackingPipeline(context: Context, private val session: String) {
 
     private val render = Runnable {
         if (!closed) latest.getAndSet(null)?.let { result ->
-            TrackingSession.deliver(result) { shown, update, draw ->
-                if (shown.isNotEmpty()) drawnRevision = result.revision
-                worker.post { record(result, shown, update, draw) }
+            TrackingSession.deliver(result) { update, draw ->
+                if (draw.shown.isNotEmpty()) drawnRevision = result.revision
+                enqueueTrace(RenderSample(result, update, draw))
             }
         }
+    }
+
+    private fun enqueueTrace(sample: RenderSample) {
+        if (closed) return
+        synchronized(pending) {
+            if (pending.size >= 192) {
+                pending.removeFirst()
+                traceDropped++
+            }
+            pending.addLast(sample)
+            if (!drainScheduled) {
+                drainScheduled = true
+                worker.postDelayed(::drainTrace, 250)
+            }
+        }
+    }
+
+    private fun drainTrace() {
+        val (batch, dropped) = synchronized(pending) {
+            val snapshot = pending.toList() to traceDropped
+            pending.clear()
+            drainScheduled = false
+            snapshot
+        }
+        try {
+            for ((result, update, draw) in batch) {
+                if (draw.firstForResult) record(result, draw.shown, update, draw.timeNanos)
+                if (draw.timeNanos > 0 && drawRows < 18_000) {
+                    val output = drawWriter ?: openDrawWriter().also { drawWriter = it }
+                    output.appendLine(listOf(result.session, result.revision, result.frameId, draw.mode.name,
+                        draw.timeNanos, draw.shiftY, draw.shown.joinToString("|"), draw.shifted.joinToString("|"),
+                        dropped).joinToString(","))
+                    drawRows++
+                }
+            }
+            drawWriter?.flush()
+        } catch (error: IOException) { reportIo(error) }
     }
 
     fun invalidate() {
@@ -180,7 +228,9 @@ internal class TrackingPipeline(context: Context, private val session: String) {
         main.removeCallbacks(render)
         worker.removeCallbacks(process)
         worker.post {
+            drainTrace()
             try { writer?.close() } catch (error: IOException) { reportIo(error) }
+            try { drawWriter?.close() } catch (error: IOException) { reportIo(error) }
             thread.quitSafely()
         }
     }
@@ -205,6 +255,13 @@ internal class TrackingPipeline(context: Context, private val session: String) {
         directory.mkdirs()
         return File(directory, "predictions.csv").bufferedWriter().apply {
             appendLine("session,generation,revision,frame,image_ns,acquire_ns,processing_ns,prepare_ns,mailbox_ns,fixture_draw_index,update_ns,draw_ns,acquired,offered,replaced,id,state,confidence,shown,left,top,right,bottom")
+        }
+    }
+
+    private fun openDrawWriter(): BufferedWriter {
+        directory.mkdirs()
+        return File(directory, "render.csv").bufferedWriter().apply {
+            appendLine("session,revision,frame,mode,draw_ns,shift_y,shown_ids,shifted_ids,trace_dropped")
         }
     }
 
@@ -257,6 +314,7 @@ internal object TrackingSession {
     private var rateStarted = 0L
     private var count = 0
     private var fps = 0.0
+    private var renderMode = TrackingRenderMode.VSYNC
     private val expire = Runnable {
         result = null
         OverlaySession.owner?.showTracking(null, null)
@@ -287,7 +345,13 @@ internal object TrackingSession {
         publish()
     }
 
-    fun deliver(value: TrackingResult, recorded: (Set<String>, Long, Long) -> Unit) {
+    fun cycleRenderMode() {
+        val modes = TrackingRenderMode.entries
+        renderMode = modes[(renderMode.ordinal + 1) % modes.size]
+        publish()
+    }
+
+    fun deliver(value: TrackingResult, recorded: (Long, TrackingDraw) -> Unit) {
         val capture = CaptureSession.status
         if (generation != value.generation || capture.phase != CapturePhase.ACTIVE ||
             capture.session != value.session || capture.frame.revision != value.revision ||
@@ -303,8 +367,9 @@ internal object TrackingSession {
         }
         result = value
         state = "ACTIVE"
-        val rendered = OverlaySession.owner?.showTracking(value) { shown, draw -> recorded(shown, now, draw) }
-        if (rendered != true) recorded(emptySet(), now, 0L)
+        val mode = renderMode
+        val rendered = OverlaySession.owner?.showTracking(value.copy(renderMode = mode)) { draw -> recorded(now, draw) }
+        if (rendered != true) recorded(now, TrackingDraw(emptySet(), 0L, mode = mode))
         main.removeCallbacks(expire)
         main.postDelayed(expire, 350)
         if (now - lastReport >= 500_000_000L) {
@@ -329,6 +394,7 @@ internal object TrackingSession {
         "revision" to (result?.revision ?: 0L),
         "processingMs" to (result?.processingNanos ?: 0L) / 1_000_000.0,
         "benchmark" to if (result != null) "RECORDING_FIXTURE" else "IDLE",
+        "renderMode" to renderMode.name,
         "error" to error,
     )
 

@@ -1,4 +1,4 @@
-enum TrackingCommand { startTracking, stopTracking }
+enum TrackingCommand { startTracking, stopTracking, cycleTrackingRenderMode }
 
 class NativeTrackingState {
   const NativeTrackingState({
@@ -11,6 +11,7 @@ class NativeTrackingState {
     required this.revision,
     required this.processingMs,
     required this.benchmark,
+    this.renderMode = 'HOLD',
     required this.error,
   });
 
@@ -37,6 +38,10 @@ class NativeTrackingState {
         revision: revision,
         processingMs: processingMs,
         benchmark: benchmark,
+        renderMode: switch (message['renderMode']) {
+          final String mode => mode,
+          _ => 'HOLD',
+        },
         error: error,
       );
     }
@@ -52,5 +57,6 @@ class NativeTrackingState {
   final int revision;
   final double processingMs;
   final String benchmark;
+  final String renderMode;
   final String? error;
 }

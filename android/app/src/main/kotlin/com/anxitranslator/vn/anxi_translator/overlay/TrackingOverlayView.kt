@@ -10,6 +10,8 @@ import android.text.TextPaint
 import android.view.View
 import com.anxitranslator.vn.anxi_translator.capture.Bounds
 import com.anxitranslator.vn.anxi_translator.capture.FixtureProbe
+import com.anxitranslator.vn.anxi_translator.tracking.TrackingDraw
+import com.anxitranslator.vn.anxi_translator.tracking.TrackingRenderMode
 import com.anxitranslator.vn.anxi_translator.tracking.TrackingResult
 import com.anxitranslator.vn.anxi_translator.tracking.overlap
 import kotlin.math.floor
@@ -24,28 +26,45 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
     private val layouts = mutableMapOf<Pair<String, Int>, StaticLayout>()
     private var frame: TrackingResult? = null
     private var roi: Bounds? = null
-    private var callback: ((Set<String>, Long) -> Unit)? = null
+    private var callback: ((TrackingDraw) -> Unit)? = null
+    private var firstForResult = false
+    private var heldOffset = 0.0
 
-    fun submit(result: TrackingResult, roi: Bounds?, drawn: ((Set<String>, Long) -> Unit)?) {
-        callback?.invoke(emptySet(), 0)
+    fun submit(result: TrackingResult, roi: Bounds?, drawn: ((TrackingDraw) -> Unit)?) {
+        reportUndrawn()
         callback = drawn
         this.roi = roi
         frame = result
+        firstForResult = true
         invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val result = frame ?: return
+        val now = SystemClock.elapsedRealtimeNanos()
+        val mode = result.renderMode
+        val refreshHz = display?.refreshRate?.takeIf { it in 24f..240f } ?: 60f
+        val refreshPeriod = (1_000_000_000.0 / refreshHz).toLong()
+        val motion = result.motion
+        if (firstForResult) heldOffset = motion.offsetAt(now, refreshPeriod)
+        val shift = when (mode) {
+            TrackingRenderMode.HOLD -> 0.0
+            TrackingRenderMode.PREDICT -> heldOffset
+            TrackingRenderMode.VSYNC -> motion.offsetAt(now, refreshPeriod)
+        }
         val clip = result.geometry.screen.overlap(window)?.let { safe ->
             roi?.let { safe.overlap(it) } ?: safe.takeIf { roi == null }
         }
         val shown = mutableSetOf<String>()
+        val shifted = mutableSetOf<String>()
         if (clip != null) {
             canvas.save()
             canvas.translate(-window.left.toFloat(), -window.top.toFloat())
             for (block in result.blocks) {
-                val bounds = block.screen ?: continue
+                val raw = block.screen ?: continue
+                val moves = shift != 0.0 && block.anchor.id in motion.supportedIds
+                val bounds = if (moves) raw.copy(top = raw.top + shift, bottom = raw.bottom + shift) else raw
                 val viewport = if (block.anchor.fixed) clip else clip.overlap(result.geometry.body) ?: continue
                 val visible = bounds.overlap(viewport) ?: continue
                 val padding = 6f * resources.displayMetrics.density
@@ -68,16 +87,27 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
                 layout.draw(canvas)
                 canvas.restore()
                 shown.add(block.anchor.id)
+                if (moves) shifted.add(block.anchor.id)
             }
             canvas.restore()
         }
-        callback?.invoke(shown, SystemClock.elapsedRealtimeNanos())
-        callback = null
+        callback?.invoke(TrackingDraw(shown, now, shift, firstForResult, shifted, mode))
+        firstForResult = false
+        if (mode == TrackingRenderMode.VSYNC && isAttachedToWindow && clip != null &&
+            motion.canAdvance(now, refreshPeriod)) {
+            postInvalidateOnAnimation()
+        }
     }
 
     override fun onDetachedFromWindow() {
-        callback?.invoke(emptySet(), 0)
+        reportUndrawn()
         callback = null
+        frame = null
         super.onDetachedFromWindow()
+    }
+
+    private fun reportUndrawn() {
+        val previous = frame ?: return
+        if (firstForResult) callback?.invoke(TrackingDraw(emptySet(), 0, mode = previous.renderMode))
     }
 }
