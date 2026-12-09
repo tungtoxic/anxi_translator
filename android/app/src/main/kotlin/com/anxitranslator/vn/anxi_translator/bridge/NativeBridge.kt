@@ -86,7 +86,10 @@ internal class NativeBridge(
                 "startTracking" -> {
                     if (!activityResumed || CaptureSession.status.phase !in setOf(CapturePhase.IDLE, CapturePhase.ACTIVE))
                         throw OverlayFailure("INVALID_CAPTURE_STATE")
+                    if (OverlaySession.state.phase == "STOPPING") throw OverlayFailure("INVALID_STATE")
+                    if (!Settings.canDrawOverlays(activity)) throw OverlayFailure("OVERLAY_PERMISSION_DENIED")
                     if (CaptureSession.status.phase == CapturePhase.IDLE) CaptureSession.request(activity)
+                    else OverlaySession.start(activity)
                     TrackingSession.start()
                 }
                 "stopTracking" -> TrackingSession.stop()

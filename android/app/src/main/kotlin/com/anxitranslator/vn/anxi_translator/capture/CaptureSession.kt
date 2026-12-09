@@ -104,6 +104,16 @@ internal object CaptureSession {
             idle("CANCELLED", null)
             return
         }
+        val startsTracking = TrackingSession.generation != null
+        val autoStartedOverlay = startsTracking && OverlaySession.state.phase == "IDLE"
+        if (startsTracking) {
+            try {
+                OverlaySession.start(context)
+            } catch (error: OverlayFailure) {
+                idle("ACCEPTED", error.code)
+                return
+            }
+        }
         val session = UUID.randomUUID().toString()
         update(status.copy(phase = CapturePhase.STARTING, consent = "ACCEPTED", session = session))
         OverlaySession.captureGate(false, 0)
@@ -112,6 +122,7 @@ internal object CaptureSession {
                 .putExtra(CaptureService.EXTRA_SESSION, session)
                 .putExtra(CaptureService.EXTRA_GRANT, data))
         } catch (error: RuntimeException) {
+            if (autoStartedOverlay) OverlaySession.stop()
             idle("ACCEPTED", "CAPTURE_START_FAILED")
             OverlaySession.captureGate(null, 0)
         }

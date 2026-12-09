@@ -115,7 +115,6 @@ public final class NovelActivity extends Activity {
         private long started;
         private BufferedWriter groundTruth;
         private String phase = "manual";
-        private boolean pristine = true;
         private int manualScrolls;
 
         NovelView() {
@@ -127,7 +126,6 @@ public final class NovelActivity extends Activity {
             boolean handled = gestures.onTouchEvent(event);
             if (scroll != previous) {
                 manualScrolls++;
-                pristine = false;
             }
             return handled;
         }
@@ -216,7 +214,7 @@ public final class NovelActivity extends Activity {
                     .putExtra("screen", screen)
                     .putExtra("rotation", getDisplay().getRotation())
                     .putExtra("density", getResources().getDisplayMetrics().densityDpi));
-            if (!valid || !pristine || scroll != 0 || started != 0 || textTop(4) + textHeight(4) > bodyBottom()) return;
+            if (!valid || scroll != 0 || started != 0 || textTop(4) + textHeight(4) > bodyBottom()) return;
             int[] blocks = new int[20];
             for (int i = 0; i < 5; i++) {
                 int row = i * 4;
@@ -237,7 +235,6 @@ public final class NovelActivity extends Activity {
             if (started != 0) return;
             fling.forceFinished(true);
             scroll = 0;
-            pristine = false;
             try {
                 File target = new File(getFilesDir(), "p3-ground-truth.csv");
                 groundTruth = Files.newBufferedWriter(target.toPath(), StandardCharsets.UTF_8);

@@ -53,7 +53,7 @@ P2 chỉ lưu ảnh khi bạn chọn **Lưu mẫu P2** trên fixture đã nhận
 ## Kiểm thử Visual Tracking P3
 
 1. Trong Android Studio, chạy Anxi bằng cấu hình **Flutter Debug** trên Pixel 8 ở cửa sổ riêng. Build và cài lại fixture bằng task `:p1_fixture:assembleDebug` như ở P2. Cài Anxi trước fixture để Android nhận quyền chữ ký.
-2. Từ launcher của emulator, mở **Anxi P3 Novel** một lần để nó xuất hiện trong danh sách app gần đây. Quay lại Anxi, bấm **Start Overlay** rồi **Start Tracking PoC**. Trong hộp thoại Android, chọn **Share one app → Next → Anxi P3 Novel**.
+2. Từ launcher của emulator, mở **Anxi P3 Novel** một lần để nó xuất hiện trong danh sách app gần đây. Quay lại Anxi, bấm **Start Tracking PoC**. Nút này bật lớp phủ nếu quyền lớp phủ đã được cấp. Trong hộp thoại Android, chọn **Share one app → Next → Anxi P3 Novel**.
 3. Đợi thấy các đoạn tiếng Việt và tiêu đề dịch. Bấm **Benchmark P3** ở cuối trang và để fixture ở foreground khoảng 12 giây. Bài đo gồm đứng yên 2 giây, cuộn lên 90 px/s trong 3 giây, cuộn lên 320 px/s trong 1,25 giây, cuộn ngược 200 px/s trong 3,35 giây rồi đứng yên 2 giây.
 4. Kéo bằng chuột từ giữa một đoạn đang có bản dịch để thử touch-through. Quan sát bộ đếm **Cuộn tay** của fixture. Quay lại Anxi và chọn **Stop Tracking PoC** để tắt tracker. Chọn **Stop Capture** hoặc **Stop Overlay** để kết thúc phiên chia sẻ.
 5. Trong Terminal của Android Studio, đọc CSV fixture và Anxi bằng bản `adb` trong **platform-tools** của Android SDK. Dùng PowerShell 7.4+ hoặc Command Prompt để chép PNG. Chạy Python 3 để tổng hợp benchmark.

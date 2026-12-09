@@ -100,7 +100,8 @@ def calculate(predictions, truth):
         any_visible = [(row, actual) for row, actual in moving if actual["visible_fraction"] > 0]
         title = [(row, actual) for row, actual in entries if row["id"] == "title"]
         draw_errors = []
-        exact_source = [(row, truth.source_frame(row)) for row, _ in shown]
+        with_prediction = [(row, actual) for row, actual in expected if row["state"] == "TRACKING" and row["left"]]
+        exact_source = [(row, truth.source_frame(row)) for row, _ in with_prediction]
         exact_source = [(row, source) for row, source in exact_source if source is not None]
         for row, _ in shown:
             canvas_truth = truth.at(row["id"], int(row["draw_ns"]))
@@ -140,6 +141,7 @@ def calculate(predictions, truth):
             "shown_visible_paragraph_samples": sum(row["shown"] == "true" for row, _ in any_visible),
             "expected_paragraph_samples_at_least_40_pct_visible": len(expected),
             "shown_expected_paragraph_samples": len(shown),
+            "tracked_expected_paragraph_samples": len(with_prediction),
             "title_shown": sum(row["shown"] == "true" for row, _ in title),
             "offscreen_shown": offscreen,
             "expected_paragraph_samples_reacquiring": sum(row["state"] == "REACQUIRING" for row, _ in expected),
