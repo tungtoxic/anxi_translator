@@ -1,5 +1,6 @@
 package com.anxitranslator.vn.anxi_translator.overlay
 
+import com.anxitranslator.vn.anxi_translator.translation.Product
 import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.Point
@@ -72,13 +73,20 @@ internal class OverlayController(
     fun showTracking(result: TrackingResult?, drawn: ((TrackingDraw) -> Unit)?): Boolean {
         val current = inline?.view as? TrackingOverlayView
         if (result == null) {
-            if (current != null) {
+            if (current != null || Product.active && floating != null) {
                 removeDisplay()
                 onChange(this)
             }
             return false
         }
         if (captureVisible != true || captureRevision != result.revision || selectorVisible) return false
+        if (Product.active && Product.options.display=="FLOATING") {
+            if (floating==null) { removeDisplay(); showFloating(); if(bubbleVisible) showBubble(); onChange(this) }
+            val panel=floating?.view as? FloatingPreviewView ?: return false
+            val text=result.blocks.filter { it.screen!=null }.joinToString("\n\n") { it.anchor.translation }
+            if(panel.translation.text.toString()!=text) panel.translation.text=text
+            return true
+        }
         val area = safeArea()
         val bounds = Bounds(area.left.toDouble(), area.top.toDouble(), area.right.toDouble(), area.bottom.toDouble())
         val view = current ?: TrackingOverlayView(context, bounds).also {
@@ -89,7 +97,7 @@ internal class OverlayController(
             if (bubbleVisible) showBubble()
             onChange(this)
         }
-        val region = roi?.let {
+        val region = roi?.takeIf { !Product.active || Product.options.mode=="REGION" }?.let {
             bounds.project(Bounds(it.left.toDouble(), it.top.toDouble(), it.right.toDouble(), it.bottom.toDouble()))
         }
         view.submit(result, region, drawn)
@@ -120,11 +128,13 @@ internal class OverlayController(
         if (captureVisible == false) throw OverlayFailure("INVALID_STATE")
         if (selectorVisible) return
         val area = safeArea()
+        if(Product.active) Product.epoch.incrementAndGet()
         val view = RegionSelectorView(context) { selected ->
             windowAction {
                 remove(selector)
                 selector = null
                 if (selected != null) roi = selected
+                if(Product.active) Product.epoch.incrementAndGet()
                 showBubble()
                 showDisplay()
                 onChange(this)
@@ -160,14 +170,17 @@ internal class OverlayController(
     private fun showBubble(expanded: Boolean = false) {
         val area = safeArea()
         val width = context.dp(if (expanded) 184 else 56).coerceAtMost(area.width())
-        val evidenceAction = if (captureVisible == true) ({ CaptureSession.export() }) else null
-        val expandedHeight = if (evidenceAction != null) 296 else 248
+        val evidenceAction = if (!Product.active && captureVisible == true) ({ CaptureSession.export() }) else null
+        val expandedHeight = if(Product.active) 348 else if (evidenceAction != null) 296 else 248
         val height = context.dp(if (expanded) expandedHeight else 56).coerceAtMost(area.height())
         val position = bubblePosition ?: Point(area.right - width - context.dp(12), area.top + context.dp(40))
         val view = BubbleView(context, expanded, onMenu = { windowAction { showBubble(!expanded) } },
             onSelect = { windowAction { selectRegion() } },
-            onInline = { windowAction { showBubble(); toggleInline() } },
-            onFloating = { windowAction { showBubble(); toggleFloating() } },
+            onInline = { windowAction { showBubble(); if(Product.active) Product.trigger.incrementAndGet() else toggleInline() } },
+            onFloating = { windowAction { showBubble(); if(Product.active) {
+                Product.save(context,mapOf("display" to if(Product.options.display=="INLINE") "FLOATING" else "INLINE"))
+                removeDisplay()
+            } else toggleFloating() } },
             onStop = stop, onEvidence = evidenceAction)
         removeBubble()
         val window = add(view, "Bubble", position.x, position.y, width, height)
@@ -224,7 +237,7 @@ internal class OverlayController(
         val area = safeArea()
         var expandedHeight = context.dp(250).coerceAtMost(area.height())
         val collapsedHeight = context.dp(48).coerceAtMost(area.height())
-        val panel = FloatingPreviewView(context, onClose = { windowAction { setDisplay(Display.NONE) } })
+        val panel = FloatingPreviewView(context, onClose = { windowAction { if(Product.active) Product.save(context,mapOf("display" to "INLINE")); setDisplay(Display.NONE) } })
         val window = add(panel, "Floating", area.left + context.dp(12), area.bottom - expandedHeight - context.dp(12),
             context.dp(280).coerceAtMost(area.width()), expandedHeight)
         floating = window

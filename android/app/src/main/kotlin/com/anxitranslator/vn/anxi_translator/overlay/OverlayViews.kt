@@ -1,5 +1,6 @@
 package com.anxitranslator.vn.anxi_translator.overlay
 
+import com.anxitranslator.vn.anxi_translator.translation.Product
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -46,8 +47,22 @@ internal class BubbleView(
             setPadding(context.dp(4), context.dp(4), context.dp(4), context.dp(4))
             addView(grip, LayoutParams(LayoutParams.MATCH_PARENT, context.dp(48)))
             addAction("Chọn vùng", onSelect)
-            addAction("Inline giả lập", onInline)
-            addAction("Cửa sổ nổi", onFloating)
+            addAction(if(Product.active) "Dịch ngay" else "Inline giả lập", onInline)
+            addAction(if(Product.active && Product.options.display=="FLOATING") "Trên dòng" else "Cửa sổ nổi", onFloating)
+            if (Product.active) {
+                addAction(if (Product.paused) "Tiếp tục" else "Tạm dừng") {
+                    Product.paused=!Product.paused
+                    Product.epoch.incrementAndGet()
+                    OverlaySession.owner?.showTracking(null)
+                    onMenu()
+                }
+                addAction("Chế độ · "+Product.options.mode) {
+                    val modes=listOf("FULL","REGION","LIVE")
+                    Product.save(context,mapOf("mode" to modes[(modes.indexOf(Product.options.mode)+1)%3]))
+                    OverlaySession.owner?.showTracking(null)
+                    onMenu()
+                }
+            }
             if (onEvidence != null) addAction("Lưu mẫu P2", onEvidence)
             addAction("Dừng", onStop)
         } else {
@@ -55,6 +70,16 @@ internal class BubbleView(
         }
     }
 
+    private val markerPen = Paint()
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        if (Product.active) {
+            markerPen.color=0xffde15eb.toInt()
+            canvas.drawRect(10f,10f,22f,20f,markerPen)
+            markerPen.color=0xff14eb8b.toInt()
+            canvas.drawRect(22f,10f,34f,20f,markerPen)
+        }
+    }
     private fun addAction(label: String, action: () -> Unit) {
         addView(Button(context).apply {
             text = label
@@ -96,12 +121,13 @@ internal class InlinePreviewView(context: Context, private val evidenceMode: Boo
 
 internal class FloatingPreviewView(context: Context, onClose: () -> Unit) : LinearLayout(context) {
     val grip = TextView(context).apply {
-        text = "Bản dịch mẫu"
+        text = if(Product.active) "Bản dịch" else "Bản dịch mẫu"
         gravity = Gravity.CENTER_VERTICAL
         setPadding(context.dp(12), 0, 0, 0)
         setTypeface(null, Typeface.BOLD)
         setTextColor(Color.WHITE)
     }
+    val translation=TextView(context)
     val resizeHandle = TextView(context).apply {
         text = "Kéo để đổi cỡ ↘"
         gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
@@ -122,8 +148,8 @@ internal class FloatingPreviewView(context: Context, onClose: () -> Unit) : Line
 
         val body = ScrollView(context).apply {
             isFillViewport = true
-            addView(TextView(context).apply {
-                text = List(10) { index ->
+            addView(translation.apply {
+                text = if(Product.active) "" else List(10) { index ->
                     "Đoạn mẫu " + (index + 1) + "\nNgười hiệp sĩ đứng một mình trước cánh cổng."
                 }.joinToString("\n\n")
                 setTextColor(Color.WHITE)

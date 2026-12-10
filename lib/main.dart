@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'features/diagnostics/diagnostics_screen.dart';
+import 'features/translation/home.dart';
 
 void main() {
   runApp(const ScreenTranslatorApp());
@@ -14,7 +14,7 @@ class ScreenTranslatorApp extends StatelessWidget {
     return MaterialApp(
       title: 'Screen Translator',
       theme: ThemeData(colorSchemeSeed: Colors.teal),
-      home: const DiagnosticsScreen(),
+      home: const TranslationHome(),
     );
   }
 }

@@ -1,5 +1,6 @@
 package com.anxitranslator.vn.anxi_translator.bridge
 
+import com.anxitranslator.vn.anxi_translator.translation.Product
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -40,7 +41,8 @@ internal class NativeBridge(
     }
 
     init {
-        if (debug) {
+        Product.load(activity)
+        run {
             OverlaySession.refreshPermission(activity)
             CaptureSession.refresh(activity)
             lastOverlayState = OverlaySession.state
@@ -54,6 +56,26 @@ internal class NativeBridge(
 
     private fun handleCommand(call: MethodCall, result: MethodChannel.Result) {
         val method = call.method
+        if (method == "productState" || method == "saveOptions" || method == "startTranslation" || method == "stopTranslation" || method == "overlaySettings") {
+            try {
+                when(method) {
+                    "saveOptions" -> Product.save(activity,call.arguments as Map<*,*>)
+                    "startTranslation" -> {
+                        require(activityResumed && CaptureSession.status.phase==CapturePhase.IDLE)
+                        if (!Settings.canDrawOverlays(activity)) throw OverlayFailure("OVERLAY_PERMISSION_DENIED")
+                        Product.active=true
+                        Product.status="Chờ chia sẻ ứng dụng"
+                        try { CaptureSession.request(activity) } catch(e:Exception) { Product.stop(); throw e }
+                    }
+                    "stopTranslation" -> { CaptureSession.requestStop(); Product.stop(); OverlaySession.stop() }
+                    "overlaySettings" -> activity.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+                }
+                result.success(Product.options.message()+mapOf("active" to Product.active,"permission" to Settings.canDrawOverlays(activity),
+                    "phase" to CaptureSession.status.phase.name, "status" to Product.status,
+                    "error" to CaptureSession.status.error, "paused" to Product.paused))
+            } catch(e:Exception) { result.error((e as? OverlayFailure)?.code ?: "INVALID_ARGUMENT", null,null) }
+            return
+        }
         if (method != "getCapabilities" && method != "getState" && (!debug || method !in debugCommands)) {
             result.notImplemented()
             return
@@ -110,7 +132,7 @@ internal class NativeBridge(
     fun setActivityResumed(resumed: Boolean) {
         if (activityResumed == resumed) return
         activityResumed = resumed
-        if (debug && resumed) refreshPermissions()
+        if (resumed) refreshPermissions()
         dispatchChange("stateChanged")
     }
 
@@ -122,7 +144,7 @@ internal class NativeBridge(
     override fun onCancel(arguments: Any?) { eventSink = null }
 
     fun detach() {
-        if (debug) {
+        run {
             OverlaySession.removeObserver(overlayChanged)
             CaptureSession.removeObserver(captureChanged)
             TrackingSession.removeObserver(captureChanged)

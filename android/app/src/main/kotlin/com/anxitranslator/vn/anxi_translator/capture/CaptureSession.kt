@@ -1,5 +1,6 @@
 package com.anxitranslator.vn.anxi_translator.capture
 
+import com.anxitranslator.vn.anxi_translator.translation.Product
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -104,7 +105,7 @@ internal object CaptureSession {
             idle("CANCELLED", null)
             return
         }
-        val startsTracking = TrackingSession.generation != null
+        val startsTracking = Product.active || TrackingSession.generation != null
         val autoStartedOverlay = startsTracking && OverlaySession.state.phase == "IDLE"
         if (startsTracking) {
             try {
@@ -136,7 +137,7 @@ internal object CaptureSession {
 
     fun report(service: CaptureService, frame: CaptureFrame) {
         if (owner !== service || status.phase != CapturePhase.ACTIVE) return
-        OverlaySession.captureGate(frame.contentVisible == true && frame.fixtureReady, frame.revision)
+        OverlaySession.captureGate(frame.contentVisible == true && (Product.active || frame.fixtureReady), frame.revision)
         update(status.copy(frame = frame))
     }
 
@@ -156,6 +157,7 @@ internal object CaptureSession {
 
     fun ending(error: String? = null) {
         if (status.phase == CapturePhase.STOPPING) return
+        Product.stop()
         TrackingSession.stop()
         update(status.copy(phase = CapturePhase.STOPPING, error = error))
         OverlaySession.captureGate(false, status.frame.revision)
@@ -190,6 +192,7 @@ internal object CaptureSession {
     }
 
     private fun idle(consent: String, error: String?) {
+        Product.stop()
         TrackingSession.stop()
         update(status.copy(phase = CapturePhase.IDLE, consent = consent, session = null,
             frame = CaptureFrame(), error = error))

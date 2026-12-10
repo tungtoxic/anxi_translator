@@ -115,6 +115,12 @@ internal class RgbaPlane(
         }
     }
 
+    fun containsBubbleMarker(): Boolean {
+        for (y in 2 until height step 4) for (x in 2 until width-12 step 4)
+            if (argb(x,y)==0xffde15eb.toInt() && argb(x+12,y)==0xff14eb8b.toInt()) return true
+        return false
+    }
+
     fun copyPixels(): IntArray {
         val pixels = IntArray(width * height)
         for (y in 0 until height) for (x in 0 until width) pixels[y * width + x] = argb(x, y)

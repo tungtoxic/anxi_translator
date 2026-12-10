@@ -39,6 +39,7 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
     fun submit(result: TrackingResult, roi: Bounds?, drawn: ((TrackingDraw) -> Unit)?) {
         reportUndrawn()
         callback = drawn
+        if(layouts.size>128) layouts.clear()
         this.roi = roi
         frame = result
         if (fast?.frame?.key != result.fastAnchor?.key) fast = null

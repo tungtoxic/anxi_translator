@@ -1,5 +1,6 @@
 package com.anxitranslator.vn.anxi_translator.capture
 
+import com.anxitranslator.vn.anxi_translator.translation.Product
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -53,6 +54,8 @@ internal class CaptureEngine(
     private var burst: EvidenceBurst? = null
     private var failureReported = false
     private var tracking: TrackingPipeline? = null
+    private var product: com.anxitranslator.vn.anxi_translator.translation.ProductEngine? = null
+    private var markerChecked = 0L
     private var seed: FixtureSeed? = null
 
     private val fixtureReceiver = object : BroadcastReceiver() {
@@ -84,6 +87,7 @@ internal class CaptureEngine(
             probe = null
             lastProbeAt = 0
             if (!isVisible) {
+                product?.invalidate()
                 tracking?.invalidate()
                 failEvidence("CAPTURE_UNSUPPORTED")
             }
@@ -166,6 +170,7 @@ internal class CaptureEngine(
         if (!closing.compareAndSet(false, true)) return
         worker.post {
             burst = null
+            product?.close()
             tracking?.close()
             tracking = null
             if (fixtureRegistered) context.unregisterReceiver(fixtureReceiver)
@@ -216,6 +221,18 @@ internal class CaptureEngine(
                         sampleFrames = 0
                         windowStartedAt = now
                     }
+                    if (Product.active) {
+                        if (status.contentVisible == true && OverlaySession.state.bubbleVisible &&
+                            !OverlaySession.state.selectorVisible && !Product.paused) {
+                            if (now-markerChecked >= 90) {
+                                markerChecked=now
+                                if (pixels.containsBubbleMarker()) { fail("CAPTURE_NOT_CLEAN"); return@use null }
+                                offerProduct(pixels)
+                            }
+                        }
+                        publish()
+                        return@use null
+                    }
                     val geometry = fixture?.takeIf { now - fixtureSeenAt < 1500 && it.rotation * 90 == rotation }
                     if (now - lastProbeAt >= 150) {
                         lastProbeAt = now
@@ -257,7 +274,29 @@ internal class CaptureEngine(
         }
     }
 
+    private fun offerProduct(pixels: RgbaPlane) {
+        val metrics=context.createDisplayContext(physicalDisplay()).getSystemService(WindowManager::class.java).maximumWindowMetrics
+        val full=metrics.bounds
+        val safe=android.graphics.Rect(full)
+        val i=metrics.windowInsets.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+        safe.inset(i.left,i.top,i.right,i.bottom)
+        val screen=Bounds(safe.left.toDouble(),safe.top.toDouble(),safe.right.toDouble(),safe.bottom.toDouble())
+        val delta=pixels.height-safe.height()
+        if (pixels.width!=full.width() || delta !in listOf(0,i.top,i.bottom,i.top+i.bottom)) {
+            Product.status="Hãy dùng ứng dụng nguồn toàn màn hình"
+            return
+        }
+        val top=if (delta==i.top+i.bottom || delta==i.top) i.top else 0
+        val capture=Bounds(screen.left,top.toDouble(),screen.right,(top+safe.height()).toDouble())
+        val region=OverlaySession.state.roi?.takeIf { Product.options.mode=="REGION" }?.let {
+            screen.project(Bounds(it.left.toDouble(),it.top.toDouble(),it.right.toDouble(),it.bottom.toDouble()))
+        }
+        val engine=product ?: com.anxitranslator.vn.anxi_translator.translation.ProductEngine(session).also { product=it }
+        engine.offer(pixels,screen,capture,status.id,status.revision,region)
+    }
+
     private fun invalidateGeometry() {
+        product?.invalidate()
         if (seed?.screen != fixture?.safeScreen) seed = null
         tracking?.invalidate()
         probe = null

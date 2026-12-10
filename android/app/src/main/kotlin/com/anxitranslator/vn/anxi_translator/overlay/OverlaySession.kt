@@ -41,7 +41,7 @@ internal data class OverlayState(
 
 // Updated on the Android main thread. The service owns the windows, including when no UI listens.
 internal object OverlaySession {
-    var state = OverlayState()
+    @Volatile var state = OverlayState()
         private set
     var owner: OverlayService? = null
     var captureVisible: Boolean? = null

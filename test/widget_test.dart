@@ -1,6 +1,6 @@
-import 'package:anxi_translator/main.dart';
+import 'package:anxi_translator/features/diagnostics/diagnostics_screen.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _commands = MethodChannel('screen_translator/native');
@@ -27,7 +27,7 @@ void main() {
       return null;
     });
 
-    await tester.pumpWidget(const ScreenTranslatorApp());
+    await tester.pumpWidget(const MaterialApp(home: DiagnosticsScreen()));
     await tester.pumpAndSettle();
 
     expect(methodCalls, ['getCapabilities', 'getState']);
@@ -77,7 +77,7 @@ void main() {
     });
     messenger.setMockMethodCallHandler(_events, (_) async => null);
 
-    await tester.pumpWidget(const ScreenTranslatorApp());
+    await tester.pumpWidget(const MaterialApp(home: DiagnosticsScreen()));
     await tester.pumpAndSettle();
     expect(
       find.text('Không đọc được dữ liệu từ cầu nối Android.'),
@@ -150,7 +150,7 @@ void main() {
         await tester.pump();
       }
 
-      await tester.pumpWidget(const ScreenTranslatorApp());
+      await tester.pumpWidget(const MaterialApp(home: DiagnosticsScreen()));
       await tester.pumpAndSettle();
       expect(find.text('Chưa cấp quyền lớp phủ'), findsOneWidget);
       await tester.tap(find.text('Start Overlay'));
