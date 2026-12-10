@@ -26,7 +26,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Tiếng Anh → Tiếng Việt'), findsOneWidget);
       expect(calls, ['productState']);
-      await tester.ensureVisible(find.text('Bắt đầu dịch'));
+      await tester.scrollUntilVisible(find.text('Bắt đầu dịch'), 150);
       await tester.tap(find.text('Bắt đầu dịch'));
       await tester.pump();
       expect(calls.last, 'startTranslation');

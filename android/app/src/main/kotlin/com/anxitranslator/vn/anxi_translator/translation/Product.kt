@@ -15,6 +15,7 @@ internal data class Options(
 internal object Product {
     @Volatile var active = false
     @Volatile var paused = false
+    @Volatile var inlineOverflow = false
     @Volatile var status = "Sẵn sàng"
     @Volatile var options = Options()
     val trigger = AtomicLong()
@@ -42,8 +43,8 @@ internal object Product {
             next.message().forEach { (k,v) -> if (v is Boolean) putBoolean(k,v) else putString(k,v.toString()) }
         }.apply()
         options = next
-        if (old != next) epoch.incrementAndGet()
+        if (old.copy(display=next.display) != next) epoch.incrementAndGet()
     }
-    fun stop() { active = false; paused = false; epoch.incrementAndGet() }
+    fun stop() { inlineOverflow = false; active = false; paused = false; epoch.incrementAndGet() }
 }
 

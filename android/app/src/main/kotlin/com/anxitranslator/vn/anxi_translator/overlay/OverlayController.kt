@@ -81,12 +81,14 @@ internal class OverlayController(
         }
         if (captureVisible != true || captureRevision != result.revision || selectorVisible) return false
         if (Product.active && Product.options.display=="FLOATING") {
+            if (result.blocks.isEmpty() && floating==null) return false
             if (floating==null) { removeDisplay(); showFloating(); if(bubbleVisible) showBubble(); onChange(this) }
             val panel=floating?.view as? FloatingPreviewView ?: return false
             val text=result.blocks.filter { it.screen!=null }.joinToString("\n\n") { it.anchor.translation }
             if(panel.translation.text.toString()!=text) panel.translation.text=text
             return true
         }
+        if (Product.active && result.blocks.isEmpty() && current==null) return false
         val area = safeArea()
         val bounds = Bounds(area.left.toDouble(), area.top.toDouble(), area.right.toDouble(), area.bottom.toDouble())
         val view = current ?: TrackingOverlayView(context, bounds).also {

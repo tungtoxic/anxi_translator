@@ -48,7 +48,7 @@ internal class BubbleView(
             addView(grip, LayoutParams(LayoutParams.MATCH_PARENT, context.dp(48)))
             addAction("Chọn vùng", onSelect)
             addAction(if(Product.active) "Dịch ngay" else "Inline giả lập", onInline)
-            addAction(if(Product.active && Product.options.display=="FLOATING") "Trên dòng" else "Cửa sổ nổi", onFloating)
+            addAction(if(Product.active && Product.options.display=="FLOATING") "Trên dòng" else if(Product.active && Product.inlineOverflow) "Cửa sổ nổi · đoạn dài" else "Cửa sổ nổi", onFloating)
             if (Product.active) {
                 addAction(if (Product.paused) "Tiếp tục" else "Tạm dừng") {
                     Product.paused=!Product.paused

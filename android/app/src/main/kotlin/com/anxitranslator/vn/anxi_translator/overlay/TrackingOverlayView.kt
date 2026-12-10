@@ -1,6 +1,7 @@
 package com.anxitranslator.vn.anxi_translator.overlay
 
 import android.content.Context
+import com.anxitranslator.vn.anxi_translator.translation.Product
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.os.SystemClock
@@ -97,6 +98,7 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
         }
         val shown = mutableSetOf<String>()
         val shifted = mutableSetOf<String>()
+        var overflow = false
         if (clip != null) {
             canvas.save()
             canvas.translate(-window.left.toFloat(), -window.top.toFloat())
@@ -117,6 +119,12 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
                         text, usableWidth).setAlignment(Layout.Alignment.ALIGN_NORMAL)
                         .setIncludePad(false).build()
                 }
+                val fitted = if (Product.active && layout.height > layoutBounds.height) {
+                    val small = TextPaint(text).apply { textSize *= 0.8f }
+                    StaticLayout.Builder.obtain(block.anchor.translation, 0, block.anchor.translation.length, small, usableWidth)
+                        .setIncludePad(false).build().takeIf { it.height <= layoutBounds.height } ?: run { overflow = true; null }
+                } else layout
+                if (fitted == null) continue
                 canvas.save()
                 canvas.clipRect(visible.left.toFloat(), visible.top.toFloat(), visible.right.toFloat(), visible.bottom.toFloat())
                 canvas.drawRect(bounds.left.toFloat(), bounds.top.toFloat(),
@@ -127,14 +135,15 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
                 }
                 canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
                 if (scale != 1f) canvas.scale(scale, scale)
-                canvas.translate(padding, ((layoutBounds.height - layout.height) / 2).toFloat().coerceAtLeast(0f))
-                layout.draw(canvas)
+                canvas.translate(padding, ((layoutBounds.height - fitted.height) / 2).toFloat().coerceAtLeast(0f))
+                fitted.draw(canvas)
                 canvas.restore()
                 shown.add(block.anchor.id)
                 if (moves) shifted.add(block.anchor.id)
             }
             canvas.restore()
         }
+        if (overflow && Product.active) Product.inlineOverflow = true
         callback?.invoke(TrackingDraw(shown, now, appliedShift.y, firstForResult, shifted, mode,
             if (planar != null) fast?.frame else fused?.fast, observedY, shift, planar?.reason ?: fused?.reason.orEmpty(),
             appliedShift.x, planar?.observed?.x ?: 0.0, planar?.extrapolated?.x ?: 0.0,

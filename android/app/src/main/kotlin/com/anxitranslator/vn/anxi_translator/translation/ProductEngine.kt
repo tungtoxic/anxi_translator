@@ -49,7 +49,7 @@ internal class ProductEngine(private val session: String) {
     private var ocrBusy = false
     private var networkBusy = false
     private var retryAt = 0L
-    private var manualBatch = false
+    private var manualSources = emptySet<String>()
 
     fun offer(pixels: RgbaPlane, screen: Bounds, capture: Bounds, id: Long, revision: Long, roi: Bounds?) {
         val now = SystemClock.elapsedRealtime()
@@ -72,7 +72,20 @@ internal class ProductEngine(private val session: String) {
     private val tick = object : Runnable {
         override fun run() {
             if (closed) return
-            latest?.let { if (valid(it)) process(it) }
+            if (!Product.paused && !OverlaySession.state.selectorVisible) {
+                latest?.let { last ->
+                    val mode=Product.options.mode
+                    val region=OverlaySession.state.roi?.takeIf { mode=="REGION" }?.let {
+                        last.map.screen.project(Bounds(it.left.toDouble(),it.top.toDouble(),it.right.toDouble(),it.bottom.toDouble()))
+                    }
+                    val current=last.copy(region=region,epoch=Product.epoch.get())
+                    if (current.epoch!=last.epoch || current.region!=last.region) {
+                        reset()
+                        latest=current
+                    }
+                    if (valid(current)) process(current)
+                }
+            }
             work.postDelayed(this,500)
         }
     }
@@ -119,9 +132,15 @@ internal class ProductEngine(private val session: String) {
             lastRequest=request; lastOcr=now; lastOcrFrame=f.id
             recognize(f,manual)
         }
-        if ((manualBatch || auto) && !networkBusy && now>=retryAt) {
-            val needed = located.mapNotNull { b -> sources[b.anchor.id]?.takeUnless(cache::containsKey)?.let { b.anchor.id to it } }.take(24)
-            if (needed.isNotEmpty()) { manualBatch=false; translate(f,needed) }
+        if ((manualSources.isNotEmpty() || auto) && !networkBusy && now>=retryAt) {
+            var budget=6500
+            val needed=located.mapNotNull { b ->
+                val text=sources[b.anchor.id]?.takeUnless(cache::containsKey) ?: return@mapNotNull null
+                if ((!auto && text !in manualSources) || text.length>budget) return@mapNotNull null
+                budget-=text.length
+                b.anchor.id to text
+            }.take(24)
+            if (needed.isNotEmpty()) translate(f,needed)
         }
     }
     private fun recognize(f: Frame, manual: Boolean) {
@@ -159,7 +178,7 @@ internal class ProductEngine(private val session: String) {
                 reference=f.gray
                 android.util.Log.i("AnxiProduct","OCR blocks="+anchors.size+" frame="+f.id+" mode="+Product.options.mode)
                 tracker=GeometricTracker(f.map,anchors).also { it.update(f.gray,SystemClock.elapsedRealtimeNanos()) }
-                manualBatch=manual
+                if (manual) manualSources=found.values.toSet()
                 if (!networkBusy && retryAt <= SystemClock.elapsedRealtime())
                     Product.status=if (anchors.isEmpty()) "Chưa thấy chữ tiếng Anh" else "OCR: ${anchors.size} đoạn"
                 latest?.let(::process)
@@ -220,7 +239,7 @@ internal class ProductEngine(private val session: String) {
             }
         }
     }
-    private fun reset() { reference=null; anchors=emptyList(); tracker=null; sources=emptyMap(); latest=null; manualBatch=false; lastOcrFrame=-1 }
+    private fun reset() { reference=null; anchors=emptyList(); tracker=null; sources=emptyMap(); latest=null; manualSources=emptySet(); lastOcrFrame=-1 }
     fun invalidate() { generation++; connection?.disconnect(); work.post { reset() } }
     fun close() {
         closed=true; invalidate(); net.shutdownNow()

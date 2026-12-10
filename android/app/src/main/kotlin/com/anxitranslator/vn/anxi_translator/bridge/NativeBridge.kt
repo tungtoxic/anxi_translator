@@ -71,7 +71,7 @@ internal class NativeBridge(
                     "overlaySettings" -> activity.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
                 }
                 result.success(Product.options.message()+mapOf("active" to Product.active,"permission" to Settings.canDrawOverlays(activity),
-                    "phase" to CaptureSession.status.phase.name, "status" to Product.status,
+                    "phase" to CaptureSession.status.phase.name, "status" to if (Product.inlineOverflow && Product.options.display=="INLINE") Product.status+" · Đoạn dài: mở Cửa sổ nổi từ AX" else Product.status,
                     "error" to CaptureSession.status.error, "paused" to Product.paused))
             } catch(e:Exception) { result.error((e as? OverlayFailure)?.code ?: "INVALID_ARGUMENT", null,null) }
             return
