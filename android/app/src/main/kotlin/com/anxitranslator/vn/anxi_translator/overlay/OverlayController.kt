@@ -173,12 +173,19 @@ internal class OverlayController(
         val area = safeArea()
         val width = context.dp(if (expanded) 184 else 56).coerceAtMost(area.width())
         val evidenceAction = if (!Product.active && captureVisible == true) ({ CaptureSession.export() }) else null
-        val expandedHeight = if(Product.active) 348 else if (evidenceAction != null) 296 else 248
+        val expandedHeight = if(Product.active) 392 else if (evidenceAction != null) 296 else 248
         val height = context.dp(if (expanded) expandedHeight else 56).coerceAtMost(area.height())
         val position = bubblePosition ?: Point(area.right - width - context.dp(12), area.top + context.dp(40))
         val view = BubbleView(context, expanded, onMenu = { windowAction { showBubble(!expanded) } },
             onSelect = { windowAction { selectRegion() } },
-            onInline = { windowAction { showBubble(); if(Product.active) Product.trigger.incrementAndGet() else toggleInline() } },
+            onInline = { windowAction { if(Product.active) {
+                    Product.status = "Đang chờ khung hình để dịch"
+                    Product.trigger.incrementAndGet()
+                    showBubble(expanded = true)
+                } else {
+                    showBubble()
+                    toggleInline()
+                } } },
             onFloating = { windowAction { showBubble(); if(Product.active) {
                 Product.save(context,mapOf("display" to if(Product.options.display=="INLINE") "FLOATING" else "INLINE"))
                 removeDisplay()

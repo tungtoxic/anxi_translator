@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 
 /** Owns only copied luminance. Tracker and all accepted OCR revisions live on one worker. */
-internal class ProductEngine(private val session: String) {
+internal class ProductEngine(private val session: String, initialRequest: Long) {
     private val thread = HandlerThread("AnxiProduct").apply { start() }
     private val work = Handler(thread.looper)
     private val main = Handler(Looper.getMainLooper())
@@ -42,8 +42,9 @@ internal class ProductEngine(private val session: String) {
     private val cache = LinkedHashMap<String,String>()
     private var history = ""
     private var seenOptions = Product.options
+    private val addressBarText = Regex("""(?i)^(?:[^\p{L}]*\s)?(?:https?://)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:/\S*)?$""")
     private var nextId = 0L
-    private var lastRequest = Product.trigger.get()
+    private var lastRequest = initialRequest
     private var lastOcr = 0L
     private var lastOcrFrame = -1L
     private var ocrBusy = false
@@ -129,17 +130,19 @@ internal class ProductEngine(private val session: String) {
         val manual = request != lastRequest
         val auto = opts.mode == "LIVE" || opts.mode == "REGION" && opts.auto
         if (!ocrBusy && (manual || (auto || sources.isNotEmpty()) && now-lastOcr>=1400 && f.id != lastOcrFrame)) {
+            if (manual) retryAt = 0
             lastRequest=request; lastOcr=now; lastOcrFrame=f.id
+            if (manual || (sources.isEmpty() && !networkBusy)) Product.status = "Đang nhận diện chữ"
             recognize(f,manual)
         }
         if ((manualSources.isNotEmpty() || auto) && !networkBusy && now>=retryAt) {
-            var budget=6500
+            var budget=3500
             val needed=located.mapNotNull { b ->
                 val text=sources[b.anchor.id]?.takeUnless(cache::containsKey) ?: return@mapNotNull null
                 if ((!auto && text !in manualSources) || text.length>budget) return@mapNotNull null
                 budget-=text.length
                 b.anchor.id to text
-            }.take(24)
+            }.take(8)
             if (needed.isNotEmpty()) translate(f,needed)
         }
     }
@@ -166,7 +169,8 @@ internal class ProductEngine(private val session: String) {
                 val anchors = task.result.textBlocks.take(48).mapNotNull { block ->
                     val box=block.boundingBox ?: return@mapNotNull null
                     val text=block.lines.joinToString(" ") { it.text }.trim()
-                    if (text.length !in 2..3500 || text.none { it in 'A'..'Z' || it in 'a'..'z' }) return@mapNotNull null
+                    if (text.length !in 2..3500 || text.none { it in 'A'..'Z' || it in 'a'..'z' } ||
+                        addressBarText.matches(text)) return@mapNotNull null
                     val id=(++nextId).toString()
                     found[id]=text
                     val bounds = Bounds((box.left+rect.left).toDouble(),(box.top+rect.top).toDouble(),
@@ -227,12 +231,14 @@ internal class ProductEngine(private val session: String) {
                 networkBusy=false
                 if (!valid(f) || token!=generation) return@post
                 response.onSuccess { values ->
+                    android.util.Log.i("AnxiProduct", "Translated blocks="+values.size)
                     batch.forEach { (id,text)->cache[text]=values.getValue(id) }
                     while (cache.size>256) cache.remove(cache.keys.first())
                     history=batch.takeLast(3).joinToString("\n") { (id,text)->text+" → "+values.getValue(id) }.takeLast(1500)
                     Product.status="Đã dịch ${batch.size} đoạn"
                     latest?.let(::process)
                 }.onFailure { e ->
+                    android.util.Log.w("AnxiProduct", e.message?.takeIf { it.startsWith("HTTP ") } ?: "Backend connection failed")
                     retryAt=SystemClock.elapsedRealtime()+15000
                     Product.status="Lỗi backend: "+(e.message?.takeIf { it.startsWith("HTTP ") } ?: "kiểm tra kết nối")
                 }

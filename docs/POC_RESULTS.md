@@ -485,3 +485,9 @@ Pinch trên Pixel 8 đi xuyên overlay (bộ đếm 43 ở 2×). Tracking thân 
 Lệnh và kết quả xác nhận từ workspace: `flutter analyze` không có lỗi, `flutter test` 7/7, `gradlew :app:testDebugUnitTest` 33 test, `npm test` 1/1 và Python 3/3. Build và cài APK debug x86_64 trên Pixel 8 x86_64 page size 16 KB thành công. Bản arm64-v8a build thành công. Hạn chế thiết bị và trường hợp chưa có bằng chứng ở trên giữ trạng thái UNVERIFIED.
 
 Bằng chứng: [Live Inline](evidence/mvp/gutenberg-live-inline.png), [Live Floating](evidence/mvp/gutenberg-live-floating.png), [Full Screen thủ công](evidence/mvp/gutenberg-full-manual.png), [ROI](evidence/mvp/gutenberg-region-manual.png), [cleanup AX](evidence/mvp/stop-cleanup.txt), [lỗi backend giữa phiên](evidence/mvp/backend-disconnected-in-session.png), [ROI Auto đã phục hồi](evidence/mvp/gutenberg-region-auto-recovered.png), [cleanup Home](evidence/mvp/stop-home-cleanup.txt). Ảnh Live từ lượt đầu. FULL và ROI từ APK có bản sửa cho màn hình nguồn đứng yên. Giao diện cài đặt và kịch bản demo nằm trong [README](../README.md#chạy-demo-anxi-translator).
+
+### Kiểm tra lại trang người dùng báo lỗi
+
+Trên trang Project Gutenberg đang mở, MediaProjection đã nhận Chrome và backend đã nạp key, nhưng lúc mở menu AX chưa có bản dịch và menu không hiện tiến độ. Bản sửa giữ lệnh Dịch ngay nếu bấm trước khi OCR sẵn sàng, hiển thị trạng thái trên AX và gửi các lô tối đa 8 khối để bản dịch xuất hiện từng phần.
+
+Cài đè APK x86_64 và xin lại quyền chia sẻ. Giữ nguyên trang, mở AX và bấm Dịch ngay đúng một lần. Menu hiện “Đang nhận diện chữ”, OCR nhận 45 khối, Gemini trả lô đầu 8 khối khoảng 2 giây sau khi OCR ghi kết quả. Cửa sổ nổi hiển thị thoại tiếng Việt trên trang đang mở. [Ảnh chạy lại](evidence/mvp/gutenberg-full-recheck.png). Flutter analyze, Flutter 7/7, Kotlin 33/33 và build debug x86_64/arm64-v8a đạt.

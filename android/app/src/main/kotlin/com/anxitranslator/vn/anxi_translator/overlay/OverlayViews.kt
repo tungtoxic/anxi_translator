@@ -23,7 +23,7 @@ internal fun Context.dp(value: Int): Int = (resources.displayMetrics.density * v
 
 internal class BubbleView(
     context: Context,
-    expanded: Boolean,
+    private val expanded: Boolean,
     onMenu: () -> Unit,
     onSelect: () -> Unit,
     onInline: () -> Unit,
@@ -40,12 +40,42 @@ internal class BubbleView(
         setOnClickListener { onMenu() }
     }
 
+    private val info = TextView(context).apply {
+        gravity = Gravity.CENTER
+        setTextColor(Color.WHITE)
+        textSize = 12f
+        maxLines = 2
+    }
+    private val refresh = object : Runnable {
+        override fun run() {
+            val status = if (Product.paused) "Đã tạm dừng" else Product.status
+            if (expanded) {
+                val label = if (Product.inlineOverflow && Product.options.display == "INLINE" &&
+                    !status.startsWith("Đang") && !status.startsWith("Lỗi") && !Product.paused)
+                    "Đoạn dài · mở Cửa sổ nổi" else status
+                if (info.text.toString() != label) info.text = label
+            } else {
+                grip.contentDescription = "Mở menu Anxi. $status"
+            }
+            postDelayed(this, 500)
+        }
+    }
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (Product.active) refresh.run()
+    }
+    override fun onDetachedFromWindow() {
+        removeCallbacks(refresh)
+        super.onDetachedFromWindow()
+    }
+
     init {
         orientation = VERTICAL
         background = cardBackground(Color.rgb(17, 72, 75), context.dp(16))
         if (expanded) {
             setPadding(context.dp(4), context.dp(4), context.dp(4), context.dp(4))
             addView(grip, LayoutParams(LayoutParams.MATCH_PARENT, context.dp(48)))
+            if (Product.active) addView(info, LayoutParams(LayoutParams.MATCH_PARENT, context.dp(44)))
             addAction("Chọn vùng", onSelect)
             addAction(if(Product.active) "Dịch ngay" else "Inline giả lập", onInline)
             addAction(if(Product.active && Product.options.display=="FLOATING") "Trên dòng" else if(Product.active && Product.inlineOverflow) "Cửa sổ nổi · đoạn dài" else "Cửa sổ nổi", onFloating)

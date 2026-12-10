@@ -54,6 +54,7 @@ internal class CaptureEngine(
     private var burst: EvidenceBurst? = null
     private var failureReported = false
     private var tracking: TrackingPipeline? = null
+    private val initialTranslationRequest = Product.trigger.get()
     private var product: com.anxitranslator.vn.anxi_translator.translation.ProductEngine? = null
     private var markerChecked = 0L
     private var seed: FixtureSeed? = null
@@ -222,7 +223,7 @@ internal class CaptureEngine(
                         windowStartedAt = now
                     }
                     if (Product.active) {
-                        if (status.contentVisible == true && OverlaySession.state.bubbleVisible &&
+                        if (status.contentVisible == true &&
                             !OverlaySession.state.selectorVisible && !Product.paused) {
                             if (now-markerChecked >= 90) {
                                 markerChecked=now
@@ -291,7 +292,7 @@ internal class CaptureEngine(
         val region=OverlaySession.state.roi?.takeIf { Product.options.mode=="REGION" }?.let {
             screen.project(Bounds(it.left.toDouble(),it.top.toDouble(),it.right.toDouble(),it.bottom.toDouble()))
         }
-        val engine=product ?: com.anxitranslator.vn.anxi_translator.translation.ProductEngine(session).also { product=it }
+        val engine=product ?: com.anxitranslator.vn.anxi_translator.translation.ProductEngine(session, initialTranslationRequest).also { product=it }
         engine.offer(pixels,screen,capture,status.id,status.revision,region)
     }
 
