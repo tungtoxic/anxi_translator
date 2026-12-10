@@ -435,3 +435,29 @@ Sai số precise đúng frame vẫn thấp. Sai số tới Canvas ở lượt ng
 | Revocation riêng, ID trùng đồng thời, máy thật | UNVERIFIED | Chưa chạy ca Android thu hồi quyền riêng hoặc hai block trùng cùng hiện diện ở lượt này. |
 
 `dart format`, `flutter analyze`, 6 test Flutter, 30 test Kotlin, 2 test Python, build APK Anxi và fixture đều PASS. Đã cài APK Anxi và chạy Mode F với quyền chia sẻ một ứng dụng trên Pixel 8. Dừng ở P3.2-R. Bước review tiếp theo cần đối chiếu độ chính xác của observation liên khung trên cùng cặp frame và tìm nguyên nhân mất hỗ trợ ở phần nội dung bị clip.
+
+# Kết quả P3.3 — Zoom hình học
+
+## Quyết định phát triển
+
+- **Technical Gate: FAIL.** Giữ kết quả kỹ thuật đã ghi của P3.2 và P3.2-R cùng các ngưỡng lịch sử.
+- **Development Decision: GO — accepted technical debt.** Chủ dự án chấp nhận hạn chế của tracking hai trục cho MVP PRM393 một tuần và duyệt bắt đầu P3.3 từ `be8b92f`.
+
+## Triển khai
+
+Mode G lấy landmark độ tương phản cao trong các block được seed ở 1×. Matcher giữ mẫu gốc, tìm quanh vị trí dự đoán với cửa sổ có giới hạn và loại đỉnh gần bằng nhau. Từng cặp landmark đề xuất phép tịnh tiến và scale đồng nhất trong khoảng 0,85–2,15×. Fit cuối dùng các điểm đồng thuận để tìm tâm tịnh tiến và scale, rồi kiểm tra hỗ trợ riêng từng block. Tiêu đề được bám độc lập. Mẫu zoom và tọa độ từng frame do fixture ghi riêng, chỉ dùng để tính báo cáo.
+
+Mode G sao chép luma vào pool có giới hạn và đóng ảnh trước khi giao worker. Canvas đổi bounds qua hệ tọa độ capture/CV/screen, clip sau biến đổi, làm to chữ bằng scale của Canvas và tái dùng `StaticLayout` ở kích cỡ gốc. Giữ cửa sổ inline riêng, alpha 0,62 và các Mode A–F. Fixture Zoom dùng cùng giao thức hiệu chuẩn nhưng có task riêng và kịch bản độc lập. Không dùng OpenCV hay thêm dependency.
+
+## Lượt benchmark chuẩn trên Pixel 8 standalone
+
+| Pha | Sai số tâm Canvas / giữa cập nhật p95 (px) | Sai số biên cực đại theo mẫu p95 (px) | Sai số scale Canvas p95 (×) | Coverage Canvas / giữa cập nhật | Capture→update p95 (ms) | Xử lý p95 (ms) |
+| --- | ---: | ---: | ---: | --- | ---: | ---: |
+| Zoom-in 1,0→1,5× | 5,42 / 6,94 | 6,78 | 0,019 | 236/236, 684/684 | 41,85 | 11,56 |
+| Pan + zoom 1,5→2,0× | 10,16 / 13,37 | 11,65 | 0,021 | 230/230, 603/603 | 54,48 | 15,23 |
+| Zoom-out 2,0→1,0× | 11,86 / 14,37 | 14,49 | 0,030 | 358/358, 943/943 | 49,78 | 24,70 |
+| Về gốc 1,0× | 0,15 / 2,07 | 0,18 | 0,000 | 112/112, 308/308 | 57,14 | 10,82 |
+
+Sai số scale khi ghép đúng frame p95 0,002–0,003× ở các pha chuyển động. Tiêu đề đứng yên có sai số Canvas 0 px. Không thấy đoạn đã ra hẳn viewport còn vẽ trong lượt chuẩn. Mục tiêu tham chiếu 12 px tại Canvas và 120 ms cập nhật đạt trong mẫu này. Giữa cập nhật còn vượt 12 px ở pan + zoom và zoom-out. Đây là phép đo trên một fixture và một lượt chuẩn, không đo thời điểm trình bày vật lý của màn hình. [CSV và phân vị](evidence/p3-3/zoom-standard-initial/summary.json) · [Ảnh khi thu nhỏ qua 1,48×](evidence/p3-3/zoom-enlarged.png)
+
+Pinch trên Pixel 8 đi xuyên overlay (bộ đếm 43 ở 2×). Tracking thân bài khi pinch nhanh: FAIL; tiêu đề còn hiển thị. ROI khi zoom và cleanup riêng của lượt này: UNVERIFIED do phiên emulator đã kết thúc. Quyết định phát triển: GO với hạn chế đã ghi nhận.

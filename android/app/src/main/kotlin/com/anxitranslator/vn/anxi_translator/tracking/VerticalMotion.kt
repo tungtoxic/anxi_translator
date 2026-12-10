@@ -3,9 +3,10 @@ package com.anxitranslator.vn.anxi_translator.tracking
 import kotlin.math.abs
 
 internal enum class TrackingRenderMode {
-    HOLD, PREDICT, VSYNC, DUAL, DUAL_2D, DUAL_2D_RECOVERY;
+    HOLD, PREDICT, VSYNC, DUAL, DUAL_2D, DUAL_2D_RECOVERY, GEOMETRIC_ZOOM;
 
     val isPlanar get() = this == DUAL_2D || this == DUAL_2D_RECOVERY
+    val usesOwnedFrames get() = this == DUAL_2D_RECOVERY || this == GEOMETRIC_ZOOM
 }
 
 internal data class VerticalMotion(

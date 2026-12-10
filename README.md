@@ -115,3 +115,11 @@ Mỗi phiên lấy neo ban đầu ở vị trí gốc. Mở lại fixture ở v�
    ```
 
 4. Dừng Gradle và screenrecord trước các lượt định lượng. Chạy lượt tắt Perfetto để kiểm tra gate. Dùng trace có Perfetto để phân tích thời gian giữ ảnh, sao chép và matching. [Kết quả P3.2-R](docs/POC_RESULTS.md#kết-quả-p32-r)
+
+## Thử zoom hình học P3.3
+
+1. Build Anxi debug và `:p1_fixture:assembleDebug`, rồi cài hai APK lên Pixel 8 standalone. Mở **Anxi P3 Zoom** từ launcher để Android tạo preview **The Atlas Under Glass**.
+2. Trong Anxi chọn **G · Zoom hình học**, bấm **Start Tracking PoC** và xác nhận **Share one app → Next → The Atlas Under Glass**. Bắt đầu ở 1× và đợi thấy các bản dịch mẫu.
+3. Bấm **Benchmark Zoom**. Khoảng 15 giây gồm zoom lên 1,5×, đổi tâm và pan khi lên 2×, rồi thu về 1×. Thử pinch tay trên lớp dịch và kiểm tra số **Pinch** tăng. Trong cửa sổ Pixel 8 có thể giữ Ctrl để hiển thị hai điểm chạm giả lập của emulator.
+4. Dùng AX chọn ROI rồi thử zoom thêm. Sau đó dùng **Dừng** trong AX và kiểm tra cleanup như P2. Chạy hồi quy Mode D với Novel theo hướng dẫn P3.1-R2.
+5. Chép `files/p3-3-ground-truth.csv` từ fixture và `predictions.csv`, `render.csv` từ thư mục phiên Anxi như trên. Chạy `python tools/p33_zoom.py ground-truth.csv predictions.csv render.csv`. Mẫu mất hoặc chưa vẽ vẫn nằm trong mẫu số coverage. [Kết quả P3.3](docs/POC_RESULTS.md#kết-quả-p33--zoom-hình-học)

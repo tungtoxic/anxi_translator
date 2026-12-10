@@ -46,6 +46,7 @@ class TrackingDiagnostics extends StatelessWidget {
             'DUAL' => 'D · Tracking dọc hai nhịp',
             'DUAL_2D' => 'E · Tracking hai trục',
             'DUAL_2D_RECOVERY' => 'F · Tracking hai trục tối ưu',
+            'GEOMETRIC_ZOOM' => 'G · Zoom hình học',
             _ => 'A · Giữ vị trí theo frame',
           }),
         ),

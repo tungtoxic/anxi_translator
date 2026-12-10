@@ -23,5 +23,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".ZoomActivity" android:exported="true"
+            android:label="Anxi P3 Zoom" android:taskAffinity="com.anxitranslator.vn.overlayfixture.zoom">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

@@ -20,7 +20,6 @@ import android.view.WindowManager
 import com.anxitranslator.vn.anxi_translator.overlay.OverlaySession
 import com.anxitranslator.vn.anxi_translator.tracking.FixtureSeed
 import com.anxitranslator.vn.anxi_translator.tracking.TrackingPipeline
-import com.anxitranslator.vn.anxi_translator.tracking.TrackingRenderMode
 import com.anxitranslator.vn.anxi_translator.tracking.TrackingSession
 import com.anxitranslator.vn.anxi_translator.tracking.trackingTrace
 import java.util.concurrent.atomic.AtomicBoolean
@@ -239,7 +238,7 @@ internal class CaptureEngine(
                         FixtureProbe.hasFixtureMarkers(pixels, frameProbe.mapper)) {
                         val pipeline = tracking ?: TrackingPipeline(context, session).also { tracking = it }
                         pipeline.offer(pixels, frameProbe.mapper, anchors, status.id, image.timestamp,
-                            if (TrackingSession.renderMode == TrackingRenderMode.DUAL_2D_RECOVERY)
+                            if (TrackingSession.renderMode.usesOwnedFrames)
                                 acquiredNanos else status.timestamp)
                     } else null
                 }

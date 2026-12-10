@@ -86,6 +86,7 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
             TrackingRenderMode.VSYNC -> motion.offsetAt(now, refreshPeriod)
             TrackingRenderMode.DUAL -> motion.offsetAt(now, refreshPeriod)
             TrackingRenderMode.DUAL_2D, TrackingRenderMode.DUAL_2D_RECOVERY -> planar?.extrapolated?.y ?: 0.0
+            TrackingRenderMode.GEOMETRIC_ZOOM -> 0.0
         }
         val observedY = planar?.observed?.y ?: fused?.observed ?: 0.0
         val appliedShift = planar?.shift ?: Translation(0.0, shift + observedY)
@@ -106,8 +107,10 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
                 val bounds = if (moves) appliedShift.apply(raw) else raw
                 val viewport = if (block.anchor.fixed) clip else clip.overlap(result.geometry.body) ?: continue
                 val visible = bounds.overlap(viewport) ?: continue
+                val scale = if (!block.anchor.fixed) result.geometricScale?.toFloat() ?: 1f else 1f
+                val layoutBounds = if (mode == TrackingRenderMode.GEOMETRIC_ZOOM) block.anchor.screen else bounds
                 val padding = 6f * resources.displayMetrics.density
-                val usableWidth = floor(bounds.width - 2 * padding).toInt().coerceAtLeast(1)
+                val usableWidth = floor(layoutBounds.width - 2 * padding).toInt().coerceAtLeast(1)
                 val layout = layouts.getOrPut(block.anchor.id to usableWidth) {
                     StaticLayout.Builder.obtain(block.anchor.translation, 0, block.anchor.translation.length,
                         text, usableWidth).setAlignment(Layout.Alignment.ALIGN_NORMAL)
@@ -121,8 +124,9 @@ internal class TrackingOverlayView(context: Context, private val window: Bounds)
                     canvas.drawRect(bounds.right.toFloat() - 34f, bounds.top.toFloat() + 4f,
                         bounds.right.toFloat() - 4f, bounds.top.toFloat() + 20f, marker)
                 }
-                canvas.translate(bounds.left.toFloat() + padding, bounds.top.toFloat() +
-                    ((bounds.height - layout.height) / 2).toFloat().coerceAtLeast(0f))
+                canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
+                if (scale != 1f) canvas.scale(scale, scale)
+                canvas.translate(padding, ((layoutBounds.height - layout.height) / 2).toFloat().coerceAtLeast(0f))
                 layout.draw(canvas)
                 canvas.restore()
                 shown.add(block.anchor.id)

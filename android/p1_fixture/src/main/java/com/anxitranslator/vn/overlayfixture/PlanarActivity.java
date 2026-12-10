@@ -12,6 +12,7 @@ import android.util.Log;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
@@ -24,11 +25,13 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-public final class PlanarActivity extends Activity {
+public class PlanarActivity extends Activity {
     private static final String ANXI = "com.anxitranslator.vn.anxi_translator";
     private Document document;
     private boolean resumed;
-    private enum Scenario { HORIZONTAL, DIAGONAL, VARIABLE, JUMPS }
+    private enum Scenario { HORIZONTAL, DIAGONAL, VARIABLE, JUMPS, ZOOM }
+
+    protected boolean isZoomFixture() { return false; }
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -43,8 +46,9 @@ public final class PlanarActivity extends Activity {
         root.addView(document, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout controls = new LinearLayout(this);
         for (Scenario scenario : Scenario.values()) {
+            if ((scenario == Scenario.ZOOM) != isZoomFixture()) continue;
             Button button = new Button(this);
-            button.setText(scenario.name().substring(0, 3));
+            button.setText(scenario == Scenario.ZOOM ? "Benchmark Zoom" : scenario.name().substring(0, 3));
             button.setContentDescription(scenario.name());
             button.setOnClickListener(view -> document.start(scenario));
             controls.addView(button, new LinearLayout.LayoutParams(0, dp(46), 1));
@@ -88,12 +92,25 @@ public final class PlanarActivity extends Activity {
                 {"At the last house", "a stranger waited.", "He watched the road."},
                 {"At dawn the sails", "caught the first light.", "The wind had changed."},
         };
+        private final String[][] zoomText = {
+                {"Mara found a lamp", "under the bridge.", "Mist hid the water."},
+                {"A paper letter", "lay below a stone.", "It bore a red seal."},
+                {"The last house", "had a narrow door.", "A stranger waited."},
+                {"Sails caught light", "as dawn arrived.", "The wind shifted."},
+        };
         private final int[] origin = new int[2];
         private final GestureDetector gestures = new GestureDetector(PlanarActivity.this,
                 new GestureDetector.SimpleOnGestureListener() {
                     @Override public boolean onDown(MotionEvent event) { return true; }
                     @Override public boolean onScroll(MotionEvent first, MotionEvent last, float dx, float dy) {
                         if (started == 0) {
+                            if (isZoomFixture()) {
+                                zoomX -= dx;
+                                zoomY -= dy;
+                                manual++;
+                                phase = "manual";
+                                return true;
+                            }
                             scrollX = Math.max(-dp(325), Math.min(dp(430), scrollX + dx));
                             scrollY = Math.max(-dp(150), Math.min(dp(545), scrollY + dy));
                             manual++;
@@ -102,23 +119,59 @@ public final class PlanarActivity extends Activity {
                         return true;
                     }
                 });
+        private final ScaleGestureDetector pinch = new ScaleGestureDetector(PlanarActivity.this,
+                new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    @Override public boolean onScale(ScaleGestureDetector event) {
+                        if (started != 0) return false;
+                        float next = Math.max(1f, Math.min(2f, zoomScale * event.getScaleFactor()));
+                        float ratio = next / zoomScale;
+                        zoomX = event.getFocusX() + (zoomX - lastFocusX) * ratio;
+                        zoomY = event.getFocusY() + (zoomY - lastFocusY) * ratio;
+                        lastFocusX = event.getFocusX();
+                        lastFocusY = event.getFocusY();
+                        zoomScale = next;
+                        pinches++;
+                        phase = "manual";
+                        return true;
+                    }
+
+                    @Override public boolean onScaleBegin(ScaleGestureDetector event) {
+                        lastFocusX = event.getFocusX();
+                        lastFocusY = event.getFocusY();
+                        return started == 0;
+                    }
+                });
         private float scrollX, scrollY, vx, vy;
+        private float zoomScale = 1f, zoomX, zoomY, lastFocusX, lastFocusY;
         private long started, lastGeometry;
-        private int tick, manual;
+        private int tick, manual, pinches;
         private String phase = "manual";
         private Scenario scenario;
         private BufferedWriter truth;
 
         Document() { super(PlanarActivity.this); }
 
-        @Override public boolean onTouchEvent(MotionEvent event) { return gestures.onTouchEvent(event); }
+        @Override public boolean onTouchEvent(MotionEvent event) {
+            if (!isZoomFixture()) return gestures.onTouchEvent(event);
+            pinch.onTouchEvent(event);
+            if (!pinch.isInProgress() && event.getPointerCount() == 1) gestures.onTouchEvent(event);
+            return true;
+        }
         private int left() { return Math.round(getWidth() * .155f); }
         private int right() { return Math.round(getWidth() * .845f); }
         private int top() { return dp(89); }
         private int bottom() { return getHeight() - dp(72); }
-        private int x(int i) { return i == 0 ? left() : Math.round(getWidth() * (i <= 2 ? .19f : .57f)); }
-        private int y(int i) { return i == 0 ? dp(25) : top() + dp(33 + ((i - 1) % 2) * 230); }
-        private int width(int i) { return i == 0 ? right() - left() : Math.round(getWidth() * .27f); }
+        private int x(int i) {
+            if (i == 0) return left();
+            return Math.round(getWidth() * (isZoomFixture() ? (i <= 2 ? .245f : .51f) : (i <= 2 ? .19f : .57f)));
+        }
+        private int y(int i) {
+            if (i == 0) return dp(25);
+            return top() + (isZoomFixture() ? dp(114 + ((i - 1) % 2) * 125) : dp(33 + ((i - 1) % 2) * 230));
+        }
+        private int width(int i) {
+            return i == 0 ? right() - left() : Math.round(getWidth() * (isZoomFixture() ? .245f : .27f));
+        }
         private int height(int i) { return dp(i == 0 ? 35 : 90); }
 
         @Override protected void onDraw(Canvas canvas) {
@@ -130,20 +183,29 @@ public final class PlanarActivity extends Activity {
             ink.setColor(0xFF242420);
             ink.setTypeface(bold);
             ink.setTextSize(dp(22));
-            canvas.drawText("The Atlas of Lost Roads", x(0), y(0) + dp(27), ink);
+            canvas.drawText(isZoomFixture() ? "The Atlas Under Glass" : "The Atlas of Lost Roads",
+                    x(0), y(0) + dp(27), ink);
             ink.setTypeface(serif);
             ink.setTextSize(Math.min(dp(18), width(1) / 11f));
             canvas.save();
             canvas.clipRect(left(), top(), right(), bottom());
-            for (int i = 1; i <= text.length; i++) paragraph(canvas, text[i - 1], x(i), y(i));
-            // Extra document content includes a distant copy of a seeded paragraph.
-            paragraph(canvas, text[0], x(3) + dp(420), y(3) + dp(530));
-            paragraph(canvas, new String[]{"The moon rose", "above the garden.", "Rain silvered the path."},
-                    x(1) + dp(360), y(2));
-            paragraph(canvas, text[2], x(1), y(2) + dp(485));
+            if (isZoomFixture()) {
+                canvas.translate(zoomX, zoomY);
+                canvas.scale(zoomScale, zoomScale);
+                for (int i = 1; i <= zoomText.length; i++) paragraph(canvas, zoomText[i - 1], x(i), y(i));
+            } else {
+                for (int i = 1; i <= text.length; i++) paragraph(canvas, text[i - 1], x(i), y(i));
+                // Extra document content includes a distant copy of a seeded paragraph.
+                paragraph(canvas, text[0], x(3) + dp(420), y(3) + dp(530));
+                paragraph(canvas, new String[]{"The moon rose", "above the garden.", "Rain silvered the path."},
+                        x(1) + dp(360), y(2));
+                paragraph(canvas, text[2], x(1), y(2) + dp(485));
+            }
             canvas.restore();
             ink.setTextSize(dp(11));
-            canvas.drawText(phase + " · Cuộn tay " + manual, dp(8), getHeight() - dp(62), ink);
+            String status = isZoomFixture() ? String.format(java.util.Locale.ROOT,
+                    "%s · %.2f× · Pinch %d", phase, zoomScale, pinches) : phase + " · Cuộn tay " + manual;
+            canvas.drawText(status, dp(8), getHeight() - dp(62), ink);
             marker(canvas, .12f, .17f, 0xFFE83429);
             marker(canvas, .88f, .17f, 0xFF09AE47);
             marker(canvas, .12f, .85f, 0xFF185BF2);
@@ -188,7 +250,8 @@ public final class PlanarActivity extends Activity {
                     .putExtra("valid", valid).putExtra("screen", screen)
                     .putExtra("rotation", getDisplay().getRotation())
                     .putExtra("density", getResources().getDisplayMetrics().densityDpi));
-            if (!valid || scrollX != 0 || scrollY != 0 || started != 0 || y(4) + height(4) > bottom()) return;
+            if (!valid || scrollX != 0 || scrollY != 0 || started != 0 || y(4) + height(4) > bottom()
+                    || zoomScale != 1 || zoomX != 0 || zoomY != 0) return;
             int[] blocks = new int[20];
             for (int i = 0; i < 5; i++) {
                 blocks[i * 4] = origin[0] + x(i);
@@ -198,6 +261,7 @@ public final class PlanarActivity extends Activity {
             }
             sendBroadcast(new Intent("com.anxitranslator.vn.overlayfixture.TRACKING_SEED").setPackage(ANXI)
                     .putExtra("screen", screen).putExtra("blocks", blocks).putExtra("planar", true)
+                    .putExtra("zoom_fixture", isZoomFixture())
                     .putExtra("body", new int[]{origin[0] + left(), origin[1] + top(),
                             origin[0] + right(), origin[1] + bottom()}));
         }
@@ -205,9 +269,11 @@ public final class PlanarActivity extends Activity {
         void start(Scenario next) {
             if (started != 0) return;
             try {
-                truth = Files.newBufferedWriter(new File(getFilesDir(), "p3-2-ground-truth.csv").toPath(), StandardCharsets.UTF_8);
+                String name = next == Scenario.ZOOM ? "p3-3-ground-truth.csv" : "p3-2-ground-truth.csv";
+                truth = Files.newBufferedWriter(new File(getFilesDir(), name).toPath(), StandardCharsets.UTF_8);
                 truth.write("truth_ns,fixture_draw_index,phase,id,left,top,right,bottom,visible_fraction,"
-                        + "scroll_x_px,scroll_y_px,velocity_x_px_s,velocity_y_px_s,speed_px_s\n");
+                        + "scroll_x_px,scroll_y_px,velocity_x_px_s,velocity_y_px_s,speed_px_s"
+                        + (next == Scenario.ZOOM ? ",scale\n" : "\n"));
                 scenario = next;
                 started = SystemClock.elapsedRealtimeNanos();
                 invalidate();
@@ -218,6 +284,21 @@ public final class PlanarActivity extends Activity {
         }
 
         private void animate(double t) {
+            if (scenario == Scenario.ZOOM) {
+                if (t < 1.5) setZoom("stationary", 1, 0, 0, .43, .36);
+                else if (t < 4.5) setZoom("zoom-in", 1 + (t - 1.5) / 6, 0, 0, .43, .36);
+                else if (t < 5.25) setZoom("hold-150", 1.5, 0, 0, .43, .36);
+                else if (t < 8.25) {
+                    double u = (t - 5.25) / 3;
+                    setZoom("pan-zoom", 1.5 + u * .5, u * 85, u * -70, .43 + u * .11, .36 + u * .07);
+                } else if (t < 9) setZoom("hold-200", 2, 85, -70, .54, .43);
+                else if (t < 13.5) {
+                    double u = 1 - (t - 9) / 4.5;
+                    setZoom("zoom-out", 1 + u, u * 85, u * -70, .54, .43);
+                } else if (t < 15) setZoom("returned", 1, 0, 0, .54, .43);
+                else finish();
+                return;
+            }
             if (scenario == Scenario.JUMPS) {
                 if (t < 1) set("stationary", 0, 0, 0, 0);
                 else if (t < 2) set("jump-x", 87.2, 0, 0, 0);
@@ -260,6 +341,13 @@ public final class PlanarActivity extends Activity {
             set(phase, dx * distance, dy * distance, dx * velocity, dy * velocity);
         }
 
+        private void setZoom(String phase, double scale, double panX, double panY, double fx, double fy) {
+            this.phase = phase;
+            zoomScale = (float) scale;
+            zoomX = (float) ((1 - scale) * getWidth() * fx + panX);
+            zoomY = (float) ((1 - scale) * getHeight() * fy + panY);
+        }
+
         private void set(String phase, double x, double y, double speedX, double speedY) {
             this.phase = phase;
             scrollX = (float) x;
@@ -271,14 +359,17 @@ public final class PlanarActivity extends Activity {
         private void record(long now, int index) {
             try {
                 for (int i = 0; i < 5; i++) {
-                    float l = x(i) - (i == 0 ? 0 : scrollX), t = y(i) - (i == 0 ? 0 : scrollY);
-                    float r = l + width(i), b = t + height(i);
+                    float scale = i == 0 ? 1 : zoomScale;
+                    float l = x(i) * scale + (i == 0 ? 0 : zoomX - scrollX);
+                    float t = y(i) * scale + (i == 0 ? 0 : zoomY - scrollY);
+                    float r = l + width(i) * scale, b = t + height(i) * scale;
                     float visible = i == 0 ? 1 : Math.max(0, Math.min(right(), r) - Math.max(left(), l))
-                            * Math.max(0, Math.min(bottom(), b) - Math.max(top(), t)) / (width(i) * height(i));
+                            * Math.max(0, Math.min(bottom(), b) - Math.max(top(), t)) / (width(i) * height(i) * scale * scale);
                     truth.write(now + "," + index + "," + phase + "," + (i == 0 ? "title" : "paragraph-" + i)
                             + "," + (origin[0] + l) + "," + (origin[1] + t) + "," + (origin[0] + r)
                             + "," + (origin[1] + b) + "," + visible + "," + scrollX + "," + scrollY
-                            + "," + vx + "," + vy + "," + Math.hypot(vx, vy) + "\n");
+                            + "," + vx + "," + vy + "," + Math.hypot(vx, vy)
+                            + (scenario == Scenario.ZOOM ? "," + scale + "\n" : "\n"));
                 }
             } catch (IOException error) {
                 Log.e("AnxiPlanarFixture", "Cannot record ground truth", error);
