@@ -1,0 +1,9 @@
+Stop via Flutter Home after Region Auto:
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection:
+null
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  (nothing)
+Anxi projection/product threads: 0
+Anxi windows: 0
+Anxi virtual displays: 0
