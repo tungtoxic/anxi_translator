@@ -123,3 +123,37 @@ Mỗi phiên lấy neo ban đầu ở vị trí gốc. Mở lại fixture ở v�
 3. Bấm **Benchmark Zoom**. Khoảng 15 giây gồm zoom lên 1,5×, đổi tâm và pan khi lên 2×, rồi thu về 1×. Thử pinch tay trên lớp dịch và kiểm tra số **Pinch** tăng. Trong cửa sổ Pixel 8 có thể giữ Ctrl để hiển thị hai điểm chạm giả lập của emulator.
 4. Dùng AX chọn ROI rồi thử zoom thêm. Sau đó dùng **Dừng** trong AX và kiểm tra cleanup như P2. Chạy hồi quy Mode D với Novel theo hướng dẫn P3.1-R2.
 5. Chép `files/p3-3-ground-truth.csv` từ fixture và `predictions.csv`, `render.csv` từ thư mục phiên Anxi như trên. Chạy `python tools/p33_zoom.py ground-truth.csv predictions.csv render.csv`. Mẫu mất hoặc chưa vẽ vẫn nằm trong mẫu số coverage. [Kết quả P3.3](docs/POC_RESULTS.md#kết-quả-p33--zoom-hình-học)
+
+## Chạy demo Anxi Translator
+
+Yêu cầu Android 14 trở lên. Dùng Pixel 8 standalone hoặc mở thư mục gốc bằng Android Studio và chạy cấu hình Flutter. Bản x86_64 dành cho Pixel 8 và bản arm64-v8a dành cho điện thoại tương thích.
+
+```powershell
+cd backend
+npm ci
+# Tạo .env từ .env.example nếu chưa có, rồi điền GEMINI_API_KEY bằng trình soạn thảo.
+npm start
+```
+
+Mở PowerShell thứ hai ở thư mục gốc dự án.
+
+```powershell
+$adb = "D:/AndroiCODE/platform-tools/adb.exe"
+& $adb -s emulator-5554 reverse tcp:8787 tcp:8787
+& $adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-x86_64-debug.apk
+```
+
+- Backend mặc định lắng nghe trên laptop ở cổng 8787. Cài đặt Anxi dùng `http://127.0.0.1:8787` khi có adb reverse. Với máy thật qua USB, thay serial và dùng APK arm64-v8a. Qua mạng, cấu hình một endpoint HTTPS tin cậy.
+- Kiểm tra backend bằng GET `/health`. Trường `configured: true` xác nhận key đã được nạp. Khởi động lại backend sau khi sửa `.env`. Backend gửi văn bản tới Gemini Flash-Lite. [Tài liệu model](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
+- Tạo lại APK bằng `flutter build apk --debug --target-platform android-x64,android-arm64 --split-per-abi`.
+- Flutter quản lý quyền, chế độ, cách hiển thị và ngữ cảnh. Kotlin nhận MediaProjection, nhận diện chữ Latin với ML Kit trên thiết bị, bám theo tọa độ và vẽ lớp phủ. Backend Express giữ key và nhận chữ để dịch theo lô.
+- Mode Live dịch tự động. Mode Toàn màn hình dịch khi bấm Dịch ngay từ AX. Mode Vùng chọn cho phép kéo khung, xác nhận rồi bấm Dịch ngay hoặc bật tự dịch. Đổi Trên dòng/Cửa sổ nổi từ Home hoặc AX.
+
+### Kịch bản demo 3–5 phút
+
+1. Mở một trang tiếng Anh công khai trong Chrome. Trong Anxi, kiểm tra trạng thái backend, chọn Trực tiếp và Trên dòng, bấm Bắt đầu dịch rồi chọn chia sẻ ứng dụng Chrome.
+2. Đợi chữ Việt xuất hiện, cuộn chậm qua đoạn cũ rồi sang đoạn mới. Mở AX, đổi sang Cửa sổ nổi, kéo và cuộn trong cửa sổ.
+3. Dùng AX chuyển chế độ sang Toàn màn hình và bấm Dịch ngay. Thử Vùng chọn với một đoạn ngắn. Dừng từ AX và xác nhận cả lớp phủ lẫn chỉ báo chia sẻ biến mất.
+4. Trên máy ARM64 tương thích, lặp lại một lượt Chrome sau khi người dùng xác nhận phiên Device Streaming, nếu dùng thiết bị từ xa. Kiểm tra quyền overlay và hộp thoại chia sẻ trên thiết bị đó.
+
+Tracking xử lý tốt hơn với nội dung dịch chuyển đều. Phóng nhanh hoặc đổi layout có thể làm mất bám và cần nhận diện lại. Diagnostics chứa các mode đo từ P3. Lịch sử và bản dịch cache có giới hạn trong phiên. Xem trạng thái xác minh trong [POC_RESULTS](docs/POC_RESULTS.md).

@@ -461,3 +461,26 @@ Mode G sao chép luma vào pool có giới hạn và đóng ảnh trước khi g
 Sai số scale khi ghép đúng frame p95 0,002–0,003× ở các pha chuyển động. Tiêu đề đứng yên có sai số Canvas 0 px. Không thấy đoạn đã ra hẳn viewport còn vẽ trong lượt chuẩn. Mục tiêu tham chiếu 12 px tại Canvas và 120 ms cập nhật đạt trong mẫu này. Giữa cập nhật còn vượt 12 px ở pan + zoom và zoom-out. Đây là phép đo trên một fixture và một lượt chuẩn, không đo thời điểm trình bày vật lý của màn hình. [CSV và phân vị](evidence/p3-3/zoom-standard-initial/summary.json) · [Ảnh khi thu nhỏ qua 1,48×](evidence/p3-3/zoom-enlarged.png)
 
 Pinch trên Pixel 8 đi xuyên overlay (bộ đếm 43 ở 2×). Tracking thân bài khi pinch nhanh: FAIL; tiêu đề còn hiển thị. ROI khi zoom và cleanup riêng của lượt này: UNVERIFIED do phiên emulator đã kết thúc. Quyết định phát triển: GO với hạn chế đã ghi nhận.
+
+## MVP fast-track · kiểm thử trên Pixel 8 standalone
+
+**Development Decision: GO — accepted technical debt.** Các kết quả Technical Gate FAIL ở P3.2, P3.2-R và pinch nhanh P3.3 vẫn giữ nguyên. Luồng sản phẩm dùng ML Kit Latin bundled và tái tạo anchor từ OCR sau khi mất dấu. Mode D, F, G phục vụ kiểm thử trong Developer. Phần sản phẩm dùng một tracker hình học với xác minh điểm ảnh khi nội dung đứng yên, cùng hai kiểu hiển thị.
+
+| Ca kiểm thử | Kết quả | Quan sát |
+| --- | --- | --- |
+| OCR từ ứng dụng ngoài và Gemini thật | PASS | Android báo RECORD_CONTENT_TASK cho Chrome. Trang example.org trả sáu khối OCR ở frame đầu. Gemini chuyển đoạn tiếng Anh sang tiếng Việt. Trên Project Gutenberg, tiêu đề và nội dung truyện cũng được dịch. |
+| Trực tiếp và đổi nội dung | PASS chức năng | Tự nhận diện lại khi đổi từ example.org sang truyện trong Chrome. Bản dịch trang trước rời lớp phủ. Chưa đo sai số bám từng frame ngoài fixture. |
+| Toàn màn hình thủ công | PASS | AX chuyển sang FULL. Màn hình giữ nguyên cho đến khi bấm Dịch ngay, OCR báo 29 khối và cửa sổ nổi trả chữ Việt. |
+| Vùng chọn thủ công | PASS | Kéo, xác nhận và bấm Dịch ngay. OCR báo 6 khối trong vùng, cửa sổ nổi hiển thị đoạn Alice. |
+| Vùng chọn tự động và ROI khi zoom | UNVERIFIED | Chưa có lượt đủ bằng chứng trên APK bàn giao. |
+| Inline và Floating | PASS chức năng | Inline đã xuất hiện trên trang Chrome và cuộn vẫn tới Chrome. Floating hiện bản dịch, có thể kéo và resize. Inline có thể đọc khó khi chữ nguồn nhỏ. Cửa sổ nổi hiển thị toàn nội dung bản dịch cho các đoạn không vừa. |
+| Stop và cleanup | PASS | Dừng qua AX. ADB báo MediaProjection null, không còn service, cửa sổ hoặc thread của phiên. |
+| Cache và lỗi API | PASS backend | Unit test xác minh cache trong cùng phiên, tách phiên, kiểm tra ID trả về và lỗi quota 429 bằng provider kiểm thử. API thật được kiểm chứng riêng với Gemini. |
+| Mất kết nối | PASS tại Home | Ngắt adb reverse, Home báo mất kết nối. Khôi phục adb reverse rồi kiểm tra lại, Home báo backend đã cấu hình Gemini. Mất mạng giữa lượt dịch và khôi phục trong phiên vẫn UNVERIFIED. |
+| Key và APK | PASS | .env bị Git bỏ qua. Quét nội dung giải nén của hai APK phát hiện 0 kết quả khớp key thực tế. Cả hai APK kiểm tra zipalign 16 KB thành công. |
+| Clean capture | PASS fixture, UNVERIFIED toàn bộ app ngoài | Fixture P3.3 có đối chiếu pixel. Luồng Chrome dùng Android chia sẻ một ứng dụng và detector dấu của bong bóng AX. Chưa xuất ảnh capture trong luồng sản phẩm để đối chiếu pixel độc lập. |
+| Android ARM64 thật | UNVERIFIED | Đã build APK arm64-v8a. Chưa có phiên Android Device Streaming. |
+
+Lệnh và kết quả xác nhận từ workspace: `flutter analyze` không có lỗi, `flutter test` 7/7, `gradlew :app:testDebugUnitTest` 33 test, `npm test` 1/1 và Python 3/3. Build và cài APK debug x86_64 trên Pixel 8 x86_64 page size 16 KB thành công. Bản arm64-v8a build thành công. Hạn chế thiết bị và trường hợp chưa có bằng chứng ở trên giữ trạng thái UNVERIFIED.
+
+Bằng chứng: [Live Inline](evidence/mvp/gutenberg-live-inline.png), [Live Floating](evidence/mvp/gutenberg-live-floating.png), [Full Screen thủ công](evidence/mvp/gutenberg-full-manual.png), [ROI](evidence/mvp/gutenberg-region-manual.png), [cleanup](evidence/mvp/stop-cleanup.txt). Ảnh Live từ lượt đầu. FULL và ROI từ APK có bản sửa cho màn hình nguồn đứng yên. Giao diện cài đặt và kịch bản demo nằm trong [README](../README.md#chạy-demo-anxi-translator).

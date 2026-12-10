@@ -1,0 +1,11 @@
+Projection:
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection:
+null
+Services:
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  (nothing)
+Translation threads:
+0
+Overlay windows:
+0
